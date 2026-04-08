@@ -1,0 +1,18 @@
+{
+  "name": "@mcp-cad/event-bus",
+  "version": "0.1.0",
+  "description": "In-process event pub/sub for MCP-CAD modules",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*"
+  },
+  "files": ["dist"],
+  "license": "ISC"
+}

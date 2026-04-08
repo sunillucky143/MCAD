@@ -26,11 +26,11 @@
 |----|------|--------|---------------|--------|
 | M0.1.1 | Initialize monorepo with Turborepo | `[x]` | `turbo --version` runs, `turbo run build` succeeds with no packages | pending |
 | M0.1.2 | Create `packages/shared-types` | `[x]` | TypeScript compiles, exports `IModule` interface | pending |
-| M0.1.3 | Create `packages/event-bus` | `[ ]` | Unit tests pass: publish/subscribe works | |
-| M0.1.4 | Create `packages/module-registry` | `[ ]` | Unit tests pass: register/resolve/dependency-order | |
-| M0.1.5 | Setup ESLint + Prettier + TypeScript strict | `[ ]` | `turbo run lint` passes with no errors | |
-| M0.1.6 | Setup Jest for unit testing | `[ ]` | `turbo run test` runs (even if 0 tests) | |
-| M0.1.7 | Create Docker Compose for local dev | `[ ]` | `docker-compose up` starts PostgreSQL + Redis | |
+| M0.1.3 | Create `packages/event-bus` | `[x]` | Unit tests pass: publish/subscribe works (7/7) | pending |
+| M0.1.4 | Create `packages/module-registry` | `[x]` | Unit tests pass: register/resolve/dependency-order (11/11) | pending |
+| M0.1.5 | Setup ESLint + Prettier + TypeScript strict | `[x]` | `turbo run lint` passes with no errors | pending |
+| M0.1.6 | Setup Jest for unit testing | `[x]` | `turbo run test` runs (18 tests pass) | pending |
+| M0.1.7 | Create Docker Compose for local dev | `[x]` | `docker-compose up` starts PostgreSQL + Redis | pending |
 
 ### M0.2 - Geometry Kernel Module
 | ID | Task | Status | Test Criteria | Commit |
