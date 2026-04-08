@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test-ts:
+    name: Lint & Test (TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npx turbo run lint
+      - run: npx turbo run build
+      - run: npx turbo run test
+
+  test-python:
+    name: Test (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Python dependencies
+        run: |
+          pip install cadquery-ocp cadquery pytest
+
+      - name: Test geometry-kernel
+        run: cd packages/geometry-kernel && python -m pytest tests/ -v
+
+      - name: Test constraint-solver
+        run: cd packages/constraint-solver && python -m pytest tests/ -v
+
+      - name: Test tessellation-svc
+        run: cd packages/tessellation-svc && python -m pytest tests/ -v
+
+  build-web:
+    name: Build Web App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - run: npm ci
+      - run: cd apps/web && npx vite build

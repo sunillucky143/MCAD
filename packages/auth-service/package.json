@@ -1,0 +1,19 @@
+{
+  "name": "@mcp-cad/auth-service",
+  "version": "0.1.0",
+  "description": "JWT authentication and RBAC for MCP-CAD",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*",
+    "jsonwebtoken": "^9.0.0"
+  },
+  "files": ["dist"],
+  "license": "ISC"
+}
