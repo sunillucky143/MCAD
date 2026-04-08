@@ -1,0 +1,27 @@
+{
+  "name": "mcp-cad-platform",
+  "version": "0.0.1",
+  "private": true,
+  "description": "AI-native Computer-Aided Design system with SolidWorks-equivalent functionality.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "dev": "turbo run dev",
+    "clean": "turbo run clean"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sunillucky143/MCAD.git"
+  },
+  "packageManager": "npm@10.9.2",
+  "license": "ISC",
+  "devDependencies": {
+    "turbo": "^2.9.5",
+    "typescript": "^5.9.3"
+  }
+}

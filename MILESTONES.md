@@ -24,8 +24,8 @@
 ### M0.1 - Project Infrastructure
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M0.1.1 | Initialize monorepo with Turborepo | `[ ]` | `turbo --version` runs, `turbo run build` succeeds with no packages | |
-| M0.1.2 | Create `packages/shared-types` | `[ ]` | TypeScript compiles, exports `IModule` interface | |
+| M0.1.1 | Initialize monorepo with Turborepo | `[x]` | `turbo --version` runs, `turbo run build` succeeds with no packages | pending |
+| M0.1.2 | Create `packages/shared-types` | `[x]` | TypeScript compiles, exports `IModule` interface | pending |
 | M0.1.3 | Create `packages/event-bus` | `[ ]` | Unit tests pass: publish/subscribe works | |
 | M0.1.4 | Create `packages/module-registry` | `[ ]` | Unit tests pass: register/resolve/dependency-order | |
 | M0.1.5 | Setup ESLint + Prettier + TypeScript strict | `[ ]` | `turbo run lint` passes with no errors | |
@@ -204,8 +204,8 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: M0.1.1 - Initialize monorepo with Turborepo
+**Next Milestone**: M0.1.3 - Create `packages/event-bus`
 
 **Blockers**: None
 
-**Notes**: Starting fresh build following design documents exactly.
+**Notes**: M0.1.1 complete. Turborepo 2.9.5 working with npm workspaces.
