@@ -12,6 +12,7 @@ import { createGeometryTools } from './GeometryTools';
 import { createSketchTools } from './SketchTools';
 import { createFeatureTools } from './FeatureTools';
 import { createAssemblyTools } from './AssemblyTools';
+import { createPDMTools } from './PDMTools';
 
 const PORT = 3001;
 
@@ -44,6 +45,12 @@ async function main() {
   // Register assembly tools (Doc 02 §5, Doc 03 §2.3)
   const assemblyTools = createAssemblyTools();
   for (const tool of assemblyTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register PDM tools (Doc 02 §10, Doc 03 §2.5)
+  const pdmTools = createPDMTools();
+  for (const tool of pdmTools) {
     mcpServer.registerTool(tool);
   }
 

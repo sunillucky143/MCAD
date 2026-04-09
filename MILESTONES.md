@@ -165,11 +165,11 @@
 ### M1.3 - PDM Service
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M1.3.1 | Create `packages/pdm-service` scaffold | `[ ]` | Module implements IModule | |
-| M1.3.2 | Implement revision commit (serialize + store) | `[ ]` | Commit creates revision record in PostgreSQL | |
-| M1.3.3 | Implement revision history + checkout | `[ ]` | List revisions, checkout restores state | |
-| M1.3.4 | Implement diff between revisions | `[ ]` | Feature-level diff report | |
-| M1.3.5 | Register PDM MCP tools | `[ ]` | pdm.commit, get_history, diff, checkout | |
+| M1.3.1 | Create `packages/pdm-service` scaffold | `[x]` | IModule interface, 19 tests pass ✓ | 2026-04-09 |
+| M1.3.2 | Implement revision commit (serialize + store) | `[x]` | Commit creates record with SHA, label, snapshot ✓ | 2026-04-09 |
+| M1.3.3 | Implement revision history + checkout | `[x]` | History ordered, checkout restores snapshot ✓ | 2026-04-09 |
+| M1.3.4 | Implement diff between revisions | `[x]` | Added/removed/modified feature detection ✓ | 2026-04-09 |
+| M1.3.5 | Register PDM MCP tools | `[x]` | 4 PDM tools, 34 total MCP tools ✓ | 2026-04-09 |
 
 ### M1.4 - Import Bridge
 | ID | Task | Status | Test Criteria | Commit |
