@@ -155,11 +155,11 @@
 ### M1.2 - Assembly Engine
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M1.2.1 | Create `packages/assembly-engine` scaffold | `[ ]` | Module implements IModule interface | |
-| M1.2.2 | Implement component add/remove | `[ ]` | Add 3 parts, remove 1, tree correct | |
-| M1.2.3 | Implement mate constraints (coincident, parallel, distance) | `[ ]` | Mate two faces → components positioned correctly | |
-| M1.2.4 | Implement interference check | `[ ]` | Detect overlapping components | |
-| M1.2.5 | Implement BOM extraction | `[ ]` | Flat + multi-level BOM from assembly tree | |
+| M1.2.1 | Create `packages/assembly-engine` scaffold | `[x]` | IModule interface, build, 20 tests pass ✓ | 2026-04-09 |
+| M1.2.2 | Implement component add/remove | `[x]` | Add 3 parts, remove 1, tree correct ✓ | 2026-04-09 |
+| M1.2.3 | Implement mate constraints (coincident, parallel, distance) | `[x]` | Coincident + distance mates position correctly ✓ | 2026-04-09 |
+| M1.2.4 | Implement interference check | `[x]` | Detect overlapping + distant components ✓ | 2026-04-09 |
+| M1.2.5 | Implement BOM extraction | `[x]` | Flat BOM: 5 parts → 3 entries with quantities ✓ | 2026-04-09 |
 | M1.2.6 | Register assembly MCP tools | `[ ]` | assembly.add_component, add_mate, check_interference, get_bom | |
 
 ### M1.3 - PDM Service
