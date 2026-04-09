@@ -96,3 +96,47 @@ export async function createSphereMesh(
   });
   return { shapeHandle: shape.shapeHandle, mesh };
 }
+
+/**
+ * Draw a rectangle sketch, close it, extrude, and return tessellated mesh.
+ * Full flow per Doc 05 §1.1: sketch → rectangle → close → extrude → tessellate.
+ */
+export async function extrudeRectangleMesh(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  depth: number,
+): Promise<{ shapeHandle: string; sketchId: string; mesh: MeshData }> {
+  // Step 1: Create sketch
+  const sketch = await callMCPTool<{ sketchId: string }>({
+    tool: 'sketch.create',
+    input: { planeId: 'XY' },
+  });
+
+  // Step 2: Add rectangle
+  await callMCPTool<{ entityIds: string[] }>({
+    tool: 'sketch.add_rectangle',
+    input: { sketchId: sketch.sketchId, x, y, width, height },
+  });
+
+  // Step 3: Close sketch
+  await callMCPTool<{ sketchId: string; closed: boolean }>({
+    tool: 'sketch.close',
+    input: { sketchId: sketch.sketchId },
+  });
+
+  // Step 4: Extrude
+  const shape = await callMCPTool<{ shapeHandle: string }>({
+    tool: 'feature.add_extrude',
+    input: { sketchId: sketch.sketchId, depth },
+  });
+
+  // Step 5: Tessellate
+  const mesh = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate',
+    input: { shapeHandle: shape.shapeHandle, lod: 'medium' },
+  });
+
+  return { shapeHandle: shape.shapeHandle, sketchId: sketch.sketchId, mesh };
+}

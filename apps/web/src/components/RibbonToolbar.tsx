@@ -6,7 +6,7 @@
 import { useDocumentStore } from '../stores/documentStore';
 import { useUIStore } from '../stores/uiStore';
 import { useSceneStore } from '../stores/sceneStore';
-import { createBoxMesh, createCylinderMesh, createSphereMesh } from '../services/mcpClient';
+import { createBoxMesh, createCylinderMesh, createSphereMesh, extrudeRectangleMesh } from '../services/mcpClient';
 
 const WORKBENCHES = [
   { id: 'part', label: 'Part' },
@@ -102,6 +102,30 @@ export function RibbonToolbar() {
     }
   };
 
+  const handleExtrude = async () => {
+    setStatus('Drawing rectangle + extruding...');
+    try {
+      const { shapeHandle, mesh } = await extrudeRectangleMesh(0, 0, 30, 20, 15);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({
+        id: featureId,
+        type: 'Extrude',
+        params: { width: 30, height: 20, depth: 15 },
+        suppressed: false,
+        createdBy: 'human',
+      });
+      addMesh({
+        id: featureId,
+        shapeHandle,
+        featureType: 'Extrude',
+        mesh,
+      });
+      setStatus(`Extrude created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   return (
     <div
       style={{
@@ -152,6 +176,18 @@ export function RibbonToolbar() {
           </button>
           <button onClick={handleCreateSphere} style={toolButtonStyle}>
             Sphere
+          </button>
+
+          {/* Feature tools separator */}
+          <div style={{ width: 1, height: 24, background: '#444', margin: '0 4px' }} />
+
+          <button onClick={handleExtrude} style={{
+            ...toolButtonStyle,
+            background: '#3a2a4a',
+            color: '#b08fd9',
+            border: '1px solid #5a3a6a',
+          }}>
+            Extrude
           </button>
         </>
       )}

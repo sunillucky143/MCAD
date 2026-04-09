@@ -129,7 +129,7 @@
 |----|------|--------|---------------|--------|
 | M0.INT.1 | End-to-end: Create box via web UI | `[x]` | Click "Box" in UI → MCP call → Python geometry → tessellation → mesh in viewport | pending |
 | M0.INT.2 | End-to-end: Create box via MCP tool | `[x]` | Call `geometry.create_box` via MCP HTTP, returns ShapeHandle + mesh | pending |
-| M0.INT.3 | End-to-end: Extrude sketch via UI | `[ ]` | Draw rectangle, extrude, solid appears | |
+| M0.INT.3 | End-to-end: Extrude sketch via UI | `[x]` | Extrude button: sketch.create → add_rectangle → close → extrude → tessellate → viewport | pending |
 | M0.INT.4 | End-to-end: Feature tree reflects history | `[x]` | Create features via ribbon, tree shows all in order | pending |
 
 ---
@@ -206,11 +206,11 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: M0.INT.3 - End-to-end: Extrude sketch via UI
+**Next Milestone**: Phase 1 — Core CAD (M1.1 Full Feature Set)
 
 **Blockers**: None
 
-**Notes**: Phase 0 Integration nearly complete. 3/4 integration milestones done. Full end-to-end flow verified: Web UI → MCP HTTP → Python Geometry Kernel → Tessellation → Three.js viewport. 8 geometry MCP tools registered. 106 tests passing (58 TS + 48 Python). Next: sketch extrude flow (M0.INT.3), then Phase 1.
+**Notes**: Phase 0 COMPLETE. All 4 integration milestones done. 15 MCP tools registered (8 geometry + 7 sketch). Full end-to-end verified: Web UI → MCP HTTP → Python Geometry → Tessellation → Three.js. 106 tests passing (58 TS + 48 Python). Ready for Phase 1.
 
 ---
 
@@ -228,4 +228,4 @@ Test: npm run test -- geometry-kernel
 | M0.8 Database | 3/3 complete | 12 tables |
 | M0.9 Web App | 7/7 complete | Vite build |
 | M0.10 CI/CD | 1/3 complete (2 deferred) | CI workflow |
-| **Integration** | **3/4 complete** | **E2E verified** |
+| **Integration** | **4/4 complete** | **E2E verified** |
