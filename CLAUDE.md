@@ -72,14 +72,42 @@ docker compose down                 # stop
 cat infra/db/migrations/001_initial_schema.sql | docker exec -i mcad-postgres psql -U mcad -d mcad
 ```
 
-## Workflow Rules
+## Workflow Rules (MANDATORY — follow every time)
 
-1. **Follow design docs** — every implementation references a specific doc section
-2. **Small commits** — one per milestone/working change, with milestone ID prefix `[M0.2.3]`
-3. **Test first** — every module must have tests that pass before marking complete
-4. **User commits and pushes** — provide commit message in chat, STOP, wait for user confirmation
-5. **Log everything** — update execution_logs/ and MILESTONES.md after each task
-6. **No guessing** — if unsure about an interface or behavior, read the design doc
+### On Every Session Start (before writing ANY code)
+
+You MUST complete these steps in order before doing any implementation work:
+
+1. **Check progress** — Read `MILESTONES.md` to understand where we are and what milestone is next
+2. **Check execution logs** — Read the latest file in `execution_logs/` to see what was implemented last session
+3. **Identify next task** — From MILESTONES.md, find the next `[ ]` (not started) or `[~]` (in progress) milestone
+4. **Read the design doc** — Open the relevant `DesignDocuments/*.md` file for the next task and understand the spec BEFORE writing code
+
+Do NOT skip these steps. Do NOT start coding from memory or assumptions.
+
+### During Implementation
+
+5. **Follow design docs** — every implementation references a specific doc section
+6. **Small incremental changes** — implement ONE small piece at a time, not everything at once
+7. **Test after every change** — run the relevant tests (`turbo run test`, `pytest`, or manual verification) to confirm the change works
+8. **No guessing** — if unsure about an interface or behavior, read the design doc
+
+### Commit Workflow (CRITICAL)
+
+9. **Small commits** — one per milestone or small working change, with milestone ID prefix `[M0.2.3]`
+10. **Stop and provide commit message** — after each small working change is tested and verified:
+    - STOP writing code immediately
+    - Provide the commit message in chat
+    - **DO NOT continue coding**
+    - Wait for the user to confirm they have committed and pushed
+11. **Wait for "continue"** — only resume coding after the user says to continue (e.g., "continue", "done", "pushed", etc.)
+12. **Never batch large changes** — if you have multiple things to do, commit after each one, not all at once
+
+### After Each Milestone
+
+13. **Update MILESTONES.md** — mark the task as `[x]` complete
+14. **Log everything** — write/update today's entry in `execution_logs/YYYY-MM-DD.md`
+15. **Provide commit message** — for the milestone update, then STOP and wait
 
 ## Known Gotchas
 

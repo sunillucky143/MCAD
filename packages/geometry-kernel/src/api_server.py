@@ -8,8 +8,10 @@ Exposes geometry operations as REST endpoints for the MCP Server to call.
 import sys
 import os
 
-# Add tessellation-svc to path
+# Add sibling packages to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tessellation-svc', 'src'))
+# constraint-solver uses package-relative imports, so add its parent dir
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'constraint-solver'))
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +19,9 @@ from pydantic import BaseModel
 from typing import Optional
 from geometry_kernel import GeometryKernel
 from tessellation import TessellationService
+from src.sketch import Sketch
+from src.solver import ConstraintSolver
+import cadquery as cq
 
 app = FastAPI(title="MCP-CAD Geometry Kernel API", version="0.1.0")
 
@@ -29,6 +34,8 @@ app.add_middleware(
 
 kernel = GeometryKernel()
 tessellation = TessellationService()
+solver = ConstraintSolver()
+sketches: dict[str, Sketch] = {}  # sketchId -> Sketch
 
 
 # --- Request/Response Models ---
@@ -82,6 +89,48 @@ class MassPropertiesResponse(BaseModel):
 class BoundingBoxResponse(BaseModel):
     min: dict
     max: dict
+
+
+# --- Sketch Request/Response Models ---
+
+class CreateSketchRequest(BaseModel):
+    planeId: str = "XY"
+
+class SketchResponse(BaseModel):
+    sketchId: str
+
+class AddLineRequest(BaseModel):
+    sketchId: str
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+class AddRectangleRequest(BaseModel):
+    sketchId: str
+    x: float
+    y: float
+    width: float
+    height: float
+
+class AddCircleRequest(BaseModel):
+    sketchId: str
+    cx: float
+    cy: float
+    r: float
+
+class CloseSketchRequest(BaseModel):
+    sketchId: str
+
+class ExtrudeSketchRequest(BaseModel):
+    sketchId: str
+    depth: float
+
+class EntityResponse(BaseModel):
+    entityId: str
+
+class RectangleResponse(BaseModel):
+    entityIds: list[str]
 
 
 # --- Health ---
@@ -188,6 +237,101 @@ def get_edges(handle: str):
         return kernel.get_edges(handle)
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+# --- Sketch Operations (Doc 03 §2.1) ---
+
+@app.post("/sketch/create", response_model=SketchResponse)
+def create_sketch(req: CreateSketchRequest):
+    sketch = Sketch()
+    sketches[sketch.id] = sketch
+    return SketchResponse(sketchId=sketch.id)
+
+@app.post("/sketch/add-line", response_model=EntityResponse)
+def sketch_add_line(req: AddLineRequest):
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    eid = sketch.add_line(req.x1, req.y1, req.x2, req.y2)
+    return EntityResponse(entityId=eid)
+
+@app.post("/sketch/add-rectangle", response_model=RectangleResponse)
+def sketch_add_rectangle(req: AddRectangleRequest):
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    x, y, w, h = req.x, req.y, req.width, req.height
+    e1 = sketch.add_line(x, y, x + w, y)
+    e2 = sketch.add_line(x + w, y, x + w, y + h)
+    e3 = sketch.add_line(x + w, y + h, x, y + h)
+    e4 = sketch.add_line(x, y + h, x, y)
+    return RectangleResponse(entityIds=[e1, e2, e3, e4])
+
+@app.post("/sketch/add-circle", response_model=EntityResponse)
+def sketch_add_circle(req: AddCircleRequest):
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    eid = sketch.add_circle(req.cx, req.cy, req.r)
+    return EntityResponse(entityId=eid)
+
+@app.get("/sketch/{sketch_id}/dof")
+def sketch_get_dof(sketch_id: str):
+    sketch = sketches.get(sketch_id)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{sketch_id}' not found")
+    dof = solver.get_dof(sketch)
+    return {"sketchId": sketch_id, "dof": dof}
+
+@app.post("/sketch/close")
+def sketch_close(req: CloseSketchRequest):
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    sketch.close()
+    return {"sketchId": req.sketchId, "closed": True}
+
+
+# --- Extrude (Doc 03 §2.2, Doc 05 §1.1) ---
+
+@app.post("/sketch/extrude", response_model=ShapeResponse)
+def extrude_sketch(req: ExtrudeSketchRequest):
+    """Extrude a closed sketch into a 3D solid."""
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    if not sketch.closed:
+        raise HTTPException(status_code=400, detail="Sketch must be closed before extrude")
+
+    try:
+        # Build CadQuery wire from sketch lines
+        lines = [e for e in sketch.entities.values() if e.entity_type == "line"]
+        circles = [e for e in sketch.entities.values() if e.entity_type == "circle"]
+
+        if circles and len(circles) == 1 and not lines:
+            # Circle profile extrude
+            c = circles[0].params
+            wp = cq.Workplane("XY").center(c["cx"], c["cy"]).circle(c["r"])
+            result = wp.extrude(req.depth)
+        elif lines:
+            # Build wire from lines (assumes they form a closed loop)
+            wp = cq.Workplane("XY")
+            first = lines[0].params
+            wp = wp.moveTo(first["x1"], first["y1"])
+            for line in lines:
+                p = line.params
+                wp = wp.lineTo(p["x2"], p["y2"])
+            wp = wp.close()
+            result = wp.extrude(req.depth)
+        else:
+            raise HTTPException(status_code=400, detail="Sketch has no extrudable entities")
+
+        handle = kernel._store(result.val().wrapped)
+        return ShapeResponse(shapeHandle=handle)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Extrude failed: {str(e)}")
 
 
 # --- Lifecycle ---
