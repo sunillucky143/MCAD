@@ -13,10 +13,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tessella
 # constraint-solver uses package-relative imports, so add its parent dir
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'constraint-solver'))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Optional
+import tempfile
+import os
 from geometry_kernel import GeometryKernel
 from tessellation import TessellationService
 from src.sketch import Sketch
@@ -526,6 +529,79 @@ def loft(req: LoftRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Loft failed: {str(e)}")
+
+
+# --- Import/Export (Doc 02 §2.2) ---
+
+@app.post("/geometry/import-step", response_model=ShapeResponse)
+async def import_step(file: UploadFile = File(...)):
+    """Import a STEP file and return a shape handle."""
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.step', delete=False) as tmp:
+            content = await file.read()
+            tmp.write(content)
+            tmp_path = tmp.name
+        handle = kernel.import_step(tmp_path)
+        os.unlink(tmp_path)
+        return ShapeResponse(shapeHandle=handle)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"STEP import failed: {str(e)}")
+
+@app.post("/geometry/import-iges", response_model=ShapeResponse)
+async def import_iges(file: UploadFile = File(...)):
+    """Import an IGES file and return a shape handle."""
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.iges', delete=False) as tmp:
+            content = await file.read()
+            tmp.write(content)
+            tmp_path = tmp.name
+        handle = kernel.import_iges(tmp_path)
+        os.unlink(tmp_path)
+        return ShapeResponse(shapeHandle=handle)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"IGES import failed: {str(e)}")
+
+@app.get("/geometry/{handle}/export-step")
+def export_step(handle: str, version: str = "AP214"):
+    """Export a shape as STEP file download."""
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.step', delete=False) as tmp:
+            tmp_path = tmp.name
+        kernel.export_step(handle, tmp_path, version)
+        return FileResponse(tmp_path, filename=f"{handle}.step",
+                          media_type="application/octet-stream")
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"STEP export failed: {str(e)}")
+
+@app.get("/geometry/{handle}/export-stl")
+def export_stl(handle: str):
+    """Export a shape as STL file download."""
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
+            tmp_path = tmp.name
+        kernel.export_stl(handle, tmp_path)
+        return FileResponse(tmp_path, filename=f"{handle}.stl",
+                          media_type="application/octet-stream")
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"STL export failed: {str(e)}")
+
+@app.get("/geometry/{handle}/export-dxf")
+def export_dxf(handle: str):
+    """Export shape edges as DXF file download."""
+    try:
+        with tempfile.NamedTemporaryFile(suffix='.dxf', delete=False) as tmp:
+            tmp_path = tmp.name
+        kernel.export_dxf(handle, tmp_path)
+        return FileResponse(tmp_path, filename=f"{handle}.dxf",
+                          media_type="application/octet-stream")
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"DXF export failed: {str(e)}")
 
 
 # --- Lifecycle ---

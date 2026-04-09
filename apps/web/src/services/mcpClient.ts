@@ -199,3 +199,38 @@ export async function loftMesh(
   });
   return { shapeHandle: shape.shapeHandle, mesh };
 }
+
+const GEOMETRY_API = 'http://127.0.0.1:9876';
+
+/**
+ * Import a STEP file via direct upload to the geometry API.
+ */
+export async function importStepFile(
+  file: File,
+): Promise<{ shapeHandle: string; mesh: MeshData }> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await fetch(`${GEOMETRY_API}/geometry/import-step`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(`Import failed: ${(err as { detail?: string }).detail}`);
+  }
+  const shape = (await res.json()) as { shapeHandle: string };
+
+  const meshResult = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate',
+    input: { shapeHandle: shape.shapeHandle, lod: 'medium' },
+  });
+  return { shapeHandle: shape.shapeHandle, mesh: meshResult };
+}
+
+/**
+ * Get export download URL for a shape.
+ */
+export function getExportUrl(shapeHandle: string, format: 'step' | 'stl' | 'dxf'): string {
+  return `${GEOMETRY_API}/geometry/${shapeHandle}/export-${format}`;
+}

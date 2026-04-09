@@ -9,7 +9,9 @@ import { useSceneStore } from '../stores/sceneStore';
 import {
   createBoxMesh, createCylinderMesh, createSphereMesh,
   extrudeRectangleMesh, revolveRectangleMesh, sweepMesh, loftMesh,
+  importStepFile, getExportUrl,
 } from '../services/mcpClient';
+import { useRef } from 'react';
 
 const WORKBENCHES = [
   { id: 'part', label: 'Part' },
@@ -31,7 +33,8 @@ export function RibbonToolbar() {
   const { documentName, activeWorkbench, setActiveWorkbench, isDirty, addFeature } =
     useDocumentStore();
   const { toggleAIPanel, setStatus } = useUIStore();
-  const { addMesh } = useSceneStore();
+  const { addMesh, meshes } = useSceneStore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreateBox = async () => {
     setStatus('Creating box...');
@@ -171,6 +174,33 @@ export function RibbonToolbar() {
     }
   };
 
+  const handleImportStep = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatus(`Importing ${file.name}...`);
+    try {
+      const { shapeHandle, mesh } = await importStepFile(file);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({ id: featureId, type: 'Import', params: { file: file.name }, suppressed: false, createdBy: 'human' });
+      addMesh({ id: featureId, shapeHandle, featureType: 'Import', mesh });
+      setStatus(`Imported ${file.name} — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleExport = (format: 'step' | 'stl' | 'dxf') => {
+    const lastMesh = meshes[meshes.length - 1];
+    if (!lastMesh) {
+      setStatus('No shape to export');
+      return;
+    }
+    const url = getExportUrl(lastMesh.shapeHandle, format);
+    window.open(url, '_blank');
+    setStatus(`Exporting ${format.toUpperCase()}...`);
+  };
+
   return (
     <div
       style={{
@@ -257,6 +287,41 @@ export function RibbonToolbar() {
             border: '1px solid #5a3a6a',
           }}>
             Loft
+          </button>
+
+          {/* Import/Export separator */}
+          <div style={{ width: 1, height: 24, background: '#444', margin: '0 4px' }} />
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".step,.stp,.iges,.igs"
+            onChange={handleImportStep}
+            style={{ display: 'none' }}
+          />
+          <button onClick={() => fileInputRef.current?.click()} style={{
+            ...toolButtonStyle,
+            background: '#2a3a4a',
+            color: '#8fb8d9',
+            border: '1px solid #3a5a6a',
+          }}>
+            Import
+          </button>
+          <button onClick={() => handleExport('step')} style={{
+            ...toolButtonStyle,
+            background: '#2a3a4a',
+            color: '#8fb8d9',
+            border: '1px solid #3a5a6a',
+          }}>
+            STEP
+          </button>
+          <button onClick={() => handleExport('stl')} style={{
+            ...toolButtonStyle,
+            background: '#2a3a4a',
+            color: '#8fb8d9',
+            border: '1px solid #3a5a6a',
+          }}>
+            STL
           </button>
         </>
       )}

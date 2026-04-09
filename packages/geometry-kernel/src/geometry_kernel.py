@@ -600,6 +600,52 @@ class GeometryKernel:
         shape = reader.OneShape()
         return self._store(shape)
 
+    def import_iges(self, filepath: str) -> str:
+        """Import an IGES file and return a shape handle."""
+        from OCP.IGESControl import IGESControl_Reader
+        reader = IGESControl_Reader()
+        status = reader.ReadFile(filepath)
+        if status != IFSelect_RetDone:
+            raise RuntimeError(f"IGES import failed with status {status}")
+        reader.TransferRoots()
+        shape = reader.OneShape()
+        return self._store(shape)
+
+    def export_stl(self, handle: str, filepath: str, ascii_mode: bool = False) -> None:
+        """Export a shape to STL format (binary by default)."""
+        shape = self._get(handle)
+        # Tessellate first if needed
+        BRepMesh_IncrementalMesh(shape, 0.1)
+        writer = StlAPI_Writer()
+        writer.ASCIIMode = ascii_mode
+        success = writer.Write(shape, filepath)
+        if not success:
+            raise RuntimeError("STL export failed")
+
+    def export_dxf(self, handle: str, filepath: str) -> None:
+        """Export shape edges as a simple DXF file (2D projection)."""
+        shape = self._get(handle)
+        edges = self._get_edges_raw(shape)
+
+        # Write minimal DXF with LINE entities from edge endpoints
+        lines = []
+        for edge in edges:
+            try:
+                curve = BRepAdaptor_Curve(edge)
+                start = curve.Value(curve.FirstParameter())
+                end = curve.Value(curve.LastParameter())
+                lines.append((start.X(), start.Y(), start.Z(), end.X(), end.Y(), end.Z()))
+            except Exception:
+                continue
+
+        with open(filepath, 'w') as f:
+            f.write("0\nSECTION\n2\nENTITIES\n")
+            for x1, y1, z1, x2, y2, z2 in lines:
+                f.write(f"0\nLINE\n8\n0\n")
+                f.write(f"10\n{x1}\n20\n{y1}\n30\n{z1}\n")
+                f.write(f"11\n{x2}\n21\n{y2}\n31\n{z2}\n")
+            f.write("0\nENDSEC\n0\nEOF\n")
+
     # --- Tessellation (for renderer) ---
 
     def tessellate(self, handle: str, tolerance: float = 0.1) -> dict:

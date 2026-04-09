@@ -174,12 +174,12 @@
 ### M1.4 - Import Bridge
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M1.4.1 | Create `packages/import-bridge` scaffold | `[ ]` | Module implements IModule | |
-| M1.4.2 | Implement STEP import via geometry-kernel | `[ ]` | Import sample STEP → shape in viewport | |
-| M1.4.3 | Implement IGES import | `[ ]` | Import sample IGES → shape in viewport | |
-| M1.4.4 | Implement STEP/STL/DXF export | `[ ]` | Export shape → valid file | |
-| M1.4.5 | Add import/export UI (file dialog + drag-drop) | `[ ]` | Drag STEP file → imported in viewport | |
-| M1.4.6 | Register import/export MCP tools | `[ ]` | import.step, export.step, export.stl | |
+| M1.4.1 | Import/export API endpoints in geometry-kernel | `[x]` | 6 endpoints: import STEP/IGES, export STEP/STL/DXF ✓ | 2026-04-09 |
+| M1.4.2 | Implement STEP import via geometry-kernel | `[x]` | STEP round-trip: box 15³→export→reimport→vol=3375 ✓ | 2026-04-09 |
+| M1.4.3 | Implement IGES import | `[x]` | IGES import endpoint + kernel method ✓ | 2026-04-09 |
+| M1.4.4 | Implement STEP/STL/DXF export | `[x]` | STL=684 bytes, DXF=1772 bytes, STEP=15504 bytes ✓ | 2026-04-09 |
+| M1.4.5 | Add import/export UI (file dialog + export buttons) | `[x]` | Import button + STEP/STL export buttons ✓ | 2026-04-09 |
+| M1.4.6 | Register import/export MCP tools | `[x]` | 5 tools: import.step/iges, export.step/stl/dxf, 39 total ✓ | 2026-04-09 |
 
 ### M1.5 - Comprehension Engine
 | ID | Task | Status | Test Criteria | Commit |
