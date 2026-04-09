@@ -9,6 +9,7 @@ import { MCPServer } from './MCPServer';
 import { EventBus } from '@mcp-cad/event-bus';
 import { createHttpTransport } from './HttpTransport';
 import { createGeometryTools } from './GeometryTools';
+import { createSketchTools } from './SketchTools';
 
 const PORT = 3001;
 
@@ -23,6 +24,12 @@ async function main() {
   // Register geometry tools (Doc 02 §2.2)
   const geometryTools = createGeometryTools();
   for (const tool of geometryTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register sketch + extrude tools (Doc 03 §2.1, §2.2)
+  const sketchTools = createSketchTools();
+  for (const tool of sketchTools) {
     mcpServer.registerTool(tool);
   }
 
