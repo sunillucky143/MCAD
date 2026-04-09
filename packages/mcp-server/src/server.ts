@@ -11,6 +11,7 @@ import { createHttpTransport } from './HttpTransport';
 import { createGeometryTools } from './GeometryTools';
 import { createSketchTools } from './SketchTools';
 import { createFeatureTools } from './FeatureTools';
+import { createAssemblyTools } from './AssemblyTools';
 
 const PORT = 3001;
 
@@ -37,6 +38,12 @@ async function main() {
   // Register M1.1 feature tools (revolve, sweep, loft, chamfer, offset, patterns, mirror, hole)
   const featureTools = createFeatureTools();
   for (const tool of featureTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register assembly tools (Doc 02 §5, Doc 03 §2.3)
+  const assemblyTools = createAssemblyTools();
+  for (const tool of assemblyTools) {
     mcpServer.registerTool(tool);
   }
 

@@ -160,7 +160,7 @@
 | M1.2.3 | Implement mate constraints (coincident, parallel, distance) | `[x]` | Coincident + distance mates position correctly ✓ | 2026-04-09 |
 | M1.2.4 | Implement interference check | `[x]` | Detect overlapping + distant components ✓ | 2026-04-09 |
 | M1.2.5 | Implement BOM extraction | `[x]` | Flat BOM: 5 parts → 3 entries with quantities ✓ | 2026-04-09 |
-| M1.2.6 | Register assembly MCP tools | `[ ]` | assembly.add_component, add_mate, check_interference, get_bom | |
+| M1.2.6 | Register assembly MCP tools | `[x]` | 6 assembly tools, 30 total MCP tools ✓ | 2026-04-09 |
 
 ### M1.3 - PDM Service
 | ID | Task | Status | Test Criteria | Commit |

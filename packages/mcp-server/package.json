@@ -12,6 +12,7 @@
     "serve": "node dist/server.js"
   },
   "dependencies": {
+    "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/event-bus": "*",
     "@mcp-cad/shared-types": "*",
     "cors": "^2.8.6",
