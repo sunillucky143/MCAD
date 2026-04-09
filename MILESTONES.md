@@ -3,7 +3,7 @@
 
 > **Single Source of Truth** for build progress  
 > Last Updated: 2026-04-09  
-> Current Phase: **Phase 0 - Foundation (Integration)**  
+> Current Phase: **Phase 1 - Core CAD**  
 > Total Tests: **106** (58 TypeScript + 48 Python)
 
 ---
@@ -136,31 +136,87 @@
 
 ## Phase 1 - Core CAD (Target: Months 4-6)
 
-*Milestones to be detailed after Phase 0 completion*
+**Goal**: SolidWorks-equivalent part modelling + AI + import/export
 
-### M1.1 - Full Feature Set
-- [ ] Sweep, loft, shell, pattern, mirror, hole wizard
+### M1.1 - Full Feature Set (Geometry Kernel)
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.1.1 | Implement `revolve(sketch, axis, angle)` | `[ ]` | Revolve circle sketch 360° → torus volume correct | |
+| M1.1.2 | Implement `sweep(profile, path)` | `[ ]` | Sweep circle along line → pipe volume correct | |
+| M1.1.3 | Implement `loft(profiles[], guides?)` | `[ ]` | Loft two circles → smooth solid, volume > 0 | |
+| M1.1.4 | Implement `offset(shape, distance)` | `[ ]` | Offset box → larger volume | |
+| M1.1.5 | Implement `pattern_linear(shape, dir, count, spacing)` | `[ ]` | 3 copies along X, all correct volume | |
+| M1.1.6 | Implement `pattern_circular(shape, axis, count)` | `[ ]` | 4 copies around Z axis | |
+| M1.1.7 | Implement `mirror(shape, plane)` | `[ ]` | Mirror box across YZ → 2x volume union | |
+| M1.1.8 | Implement `hole_wizard(shape, face, pos, type, size)` | `[ ]` | Through-hole reduces volume, correct diameter | |
+| M1.1.9 | Register M1.1 tools as MCP tools + API endpoints | `[ ]` | All new tools callable via MCP HTTP | |
+| M1.1.10 | Add M1.1 feature buttons to web UI ribbon | `[ ]` | Each feature button creates geometry in viewport | |
 
 ### M1.2 - Assembly Engine
-- [ ] Mates, interference check, BOM
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.2.1 | Create `packages/assembly-engine` scaffold | `[ ]` | Module implements IModule interface | |
+| M1.2.2 | Implement component add/remove | `[ ]` | Add 3 parts, remove 1, tree correct | |
+| M1.2.3 | Implement mate constraints (coincident, parallel, distance) | `[ ]` | Mate two faces → components positioned correctly | |
+| M1.2.4 | Implement interference check | `[ ]` | Detect overlapping components | |
+| M1.2.5 | Implement BOM extraction | `[ ]` | Flat + multi-level BOM from assembly tree | |
+| M1.2.6 | Register assembly MCP tools | `[ ]` | assembly.add_component, add_mate, check_interference, get_bom | |
 
 ### M1.3 - PDM Service
-- [ ] Git LFS integration, revision history
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.3.1 | Create `packages/pdm-service` scaffold | `[ ]` | Module implements IModule | |
+| M1.3.2 | Implement revision commit (serialize + store) | `[ ]` | Commit creates revision record in PostgreSQL | |
+| M1.3.3 | Implement revision history + checkout | `[ ]` | List revisions, checkout restores state | |
+| M1.3.4 | Implement diff between revisions | `[ ]` | Feature-level diff report | |
+| M1.3.5 | Register PDM MCP tools | `[ ]` | pdm.commit, get_history, diff, checkout | |
 
 ### M1.4 - Import Bridge
-- [ ] STEP, IGES, DXF import
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.4.1 | Create `packages/import-bridge` scaffold | `[ ]` | Module implements IModule | |
+| M1.4.2 | Implement STEP import via geometry-kernel | `[ ]` | Import sample STEP → shape in viewport | |
+| M1.4.3 | Implement IGES import | `[ ]` | Import sample IGES → shape in viewport | |
+| M1.4.4 | Implement STEP/STL/DXF export | `[ ]` | Export shape → valid file | |
+| M1.4.5 | Add import/export UI (file dialog + drag-drop) | `[ ]` | Drag STEP file → imported in viewport | |
+| M1.4.6 | Register import/export MCP tools | `[ ]` | import.step, export.step, export.stl | |
 
 ### M1.5 - Comprehension Engine
-- [ ] 5-pass DKD pipeline
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.5.1 | Create `packages/comprehension-engine` scaffold | `[ ]` | Module implements IModule | |
+| M1.5.2 | Implement Pass 1: geometry scan | `[ ]` | Scan produces GeometryScanReport | |
+| M1.5.3 | Implement Pass 2: multi-view tessellation | `[ ]` | 8 rendered views as images | |
+| M1.5.4 | Implement Pass 3: design intent (Claude vision) | `[ ]` | Claude generates DesignIntentModel | |
+| M1.5.5 | Implement Pass 4: dependency graph | `[ ]` | OCCT adjacency traversal → DependencyGraph | |
+| M1.5.6 | Implement Pass 5: DKD synthesis | `[ ]` | Claude generates full DKD document | |
+| M1.5.7 | Register comprehension MCP tools | `[ ]` | comprehension.run, get_dkd, get_status | |
 
 ### M1.6 - AI Agent Loop
-- [ ] Claude integration with DKD
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.6.1 | Create `packages/ai-agent-loop` scaffold | `[ ]` | Module implements IModule | |
+| M1.6.2 | Implement system prompt construction (DKD injection) | `[ ]` | Prompt includes tool list + DKD + safety rules | |
+| M1.6.3 | Implement Claude tool-call loop | `[ ]` | Claude calls MCP tools, receives results, loops | |
+| M1.6.4 | Implement AI chat panel in web UI | `[ ]` | User types message → AI responds + calls tools | |
+| M1.6.5 | Register AI agent MCP tools | `[ ]` | agent.chat, agent.get_history | |
 
 ### M1.7 - Drawing Engine
-- [ ] 2D views, dimensions
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.7.1 | Create `packages/drawing-engine` scaffold | `[ ]` | Module implements IModule | |
+| M1.7.2 | Implement 2D view projection (front, top, right, iso) | `[ ]` | 3D shape → 2D line drawing | |
+| M1.7.3 | Implement dimension annotations | `[ ]` | Add linear, angular, radius dimensions | |
+| M1.7.4 | Implement drawing sheet layout | `[ ]` | Title block, border, scale | |
+| M1.7.5 | Register drawing MCP tools | `[ ]` | drawing.create_view, add_dimension | |
 
 ### M1.8 - Windows Application
-- [ ] WinUI 3 + Direct3D 12
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M1.8.1 | Create `apps/windows` scaffold (WinUI 3) | `[ ]` | App launches with shell layout | |
+| M1.8.2 | Implement Direct3D 12 viewport renderer | `[ ]` | Renders mesh from tessellation data | |
+| M1.8.3 | Implement WebView2 bridge for shared UI | `[ ]` | Ribbon, feature tree, properties via web components | |
+| M1.8.4 | Implement local geometry kernel (embedded Python) | `[ ]` | Offline OCCT operations without server | |
 
 ---
 
@@ -206,11 +262,11 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: Phase 1 — Core CAD (M1.1 Full Feature Set)
+**Next Milestone**: M1.1.1 — Implement revolve(sketch, axis, angle)
 
 **Blockers**: None
 
-**Notes**: Phase 0 COMPLETE. All 4 integration milestones done. 15 MCP tools registered (8 geometry + 7 sketch). Full end-to-end verified: Web UI → MCP HTTP → Python Geometry → Tessellation → Three.js. 106 tests passing (58 TS + 48 Python). Ready for Phase 1.
+**Notes**: Phase 0 COMPLETE (4/4 integration milestones). Phase 1 detailed with 45 milestones across 8 sections. Starting with M1.1 (Full Feature Set) — extending geometry kernel with revolve, sweep, loft, pattern, mirror, hole wizard. 15 MCP tools, 106 tests passing.
 
 ---
 
