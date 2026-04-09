@@ -1,10 +1,12 @@
 /**
  * Ribbon Toolbar — Doc 04 Section 2.2
- * Top toolbar with workbench tabs and feature tools.
+ * Top toolbar with workbench tabs and feature creation tools.
  */
 
 import { useDocumentStore } from '../stores/documentStore';
 import { useUIStore } from '../stores/uiStore';
+import { useSceneStore } from '../stores/sceneStore';
+import { createBoxMesh, createCylinderMesh, createSphereMesh } from '../services/mcpClient';
 
 const WORKBENCHES = [
   { id: 'part', label: 'Part' },
@@ -12,10 +14,93 @@ const WORKBENCHES = [
   { id: 'drawing', label: 'Drawing' },
 ];
 
+const toolButtonStyle = {
+  padding: '6px 12px',
+  background: '#2a4a2a',
+  color: '#8fbc8f',
+  border: '1px solid #3a6a3a',
+  borderRadius: 4,
+  cursor: 'pointer',
+  fontSize: 12,
+};
+
 export function RibbonToolbar() {
-  const { documentName, activeWorkbench, setActiveWorkbench, isDirty } =
+  const { documentName, activeWorkbench, setActiveWorkbench, isDirty, addFeature } =
     useDocumentStore();
-  const { toggleAIPanel } = useUIStore();
+  const { toggleAIPanel, setStatus } = useUIStore();
+  const { addMesh } = useSceneStore();
+
+  const handleCreateBox = async () => {
+    setStatus('Creating box...');
+    try {
+      const { shapeHandle, mesh } = await createBoxMesh(20, 20, 20);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({
+        id: featureId,
+        type: 'Box',
+        params: { width: 20, height: 20, depth: 20 },
+        suppressed: false,
+        createdBy: 'human',
+      });
+      addMesh({
+        id: featureId,
+        shapeHandle,
+        featureType: 'Box',
+        mesh,
+      });
+      setStatus(`Box created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleCreateCylinder = async () => {
+    setStatus('Creating cylinder...');
+    try {
+      const { shapeHandle, mesh } = await createCylinderMesh(10, 30);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({
+        id: featureId,
+        type: 'Cylinder',
+        params: { radius: 10, height: 30 },
+        suppressed: false,
+        createdBy: 'human',
+      });
+      addMesh({
+        id: featureId,
+        shapeHandle,
+        featureType: 'Cylinder',
+        mesh,
+      });
+      setStatus(`Cylinder created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleCreateSphere = async () => {
+    setStatus('Creating sphere...');
+    try {
+      const { shapeHandle, mesh } = await createSphereMesh(15);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({
+        id: featureId,
+        type: 'Sphere',
+        params: { radius: 15 },
+        suppressed: false,
+        createdBy: 'human',
+      });
+      addMesh({
+        id: featureId,
+        shapeHandle,
+        featureType: 'Sphere',
+        mesh,
+      });
+      setStatus(`Sphere created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   return (
     <div
@@ -53,6 +138,23 @@ export function RibbonToolbar() {
           {wb.label}
         </button>
       ))}
+
+      {/* Geometry tools separator */}
+      <div style={{ width: 1, height: 24, background: '#444', margin: '0 8px' }} />
+
+      {activeWorkbench === 'part' && (
+        <>
+          <button onClick={handleCreateBox} style={toolButtonStyle}>
+            Box
+          </button>
+          <button onClick={handleCreateCylinder} style={toolButtonStyle}>
+            Cylinder
+          </button>
+          <button onClick={handleCreateSphere} style={toolButtonStyle}>
+            Sphere
+          </button>
+        </>
+      )}
 
       <div style={{ flex: 1 }} />
 

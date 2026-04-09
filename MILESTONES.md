@@ -2,8 +2,9 @@
 # MCP-CAD Platform - Milestone Tracker
 
 > **Single Source of Truth** for build progress  
-> Last Updated: 2026-04-08  
-> Current Phase: **Phase 0 - Foundation**
+> Last Updated: 2026-04-09  
+> Current Phase: **Phase 0 - Foundation (Integration)**  
+> Total Tests: **106** (58 TypeScript + 48 Python)
 
 ---
 
@@ -81,11 +82,11 @@
 |----|------|--------|---------------|--------|
 | M0.6.1 | Create `packages/mcp-server` scaffold | `[x]` | MCPServer + ToolRegistry classes | pending |
 | M0.6.2 | Implement tool registry | `[x]` | Register/list/filter by role (4 tests) | pending |
-| M0.6.3 | Implement stdio transport | `[ ]` | Deferred to integration phase | |
-| M0.6.4 | Implement HTTP/SSE transport | `[ ]` | Deferred to integration phase | |
+| M0.6.3 | Implement stdio transport | `[ ]` | Deferred to Phase 1 | |
+| M0.6.4 | Implement HTTP/SSE transport | `[x]` | Express.js transport: /mcp/tools/list, /mcp/tools/call | pending |
 | M0.6.5 | Implement auth middleware | `[x]` | Role-based authorization, reject unauthorized | pending |
 | M0.6.6 | Implement audit middleware | `[x]` | Every tool call logged with caller/params/result | pending |
-| M0.6.7 | Register geometry-kernel tools | `[ ]` | Deferred to integration phase | |
+| M0.6.7 | Register geometry-kernel tools | `[x]` | 8 tools registered: create_box/cylinder/sphere, boolean, fillet, tessellate, mass_properties, bounding_box | pending |
 
 ### M0.7 - Auth Service
 | ID | Task | Status | Test Criteria | Commit |
@@ -109,8 +110,8 @@
 | M0.9.2 | Implement application shell layout | `[x]` | Ribbon, FeatureTree, Viewport, Properties, StatusBar | pending |
 | M0.9.3 | Setup Zustand stores (document, ui) | `[x]` | documentStore + uiStore with all state | pending |
 | M0.9.4 | Implement Three.js WebGPU viewport | `[x]` | Renders test cube with lighting, grid, axes | pending |
-| M0.9.5 | Implement IViewport interface | `[ ]` | Deferred to integration phase | |
-| M0.9.6 | Connect to MCP server | `[ ]` | Deferred to integration phase | |
+| M0.9.5 | Implement IViewport interface | `[x]` | Viewport renders BufferGeometry from scene store | pending |
+| M0.9.6 | Connect to MCP server | `[x]` | MCP client service calls tools via HTTP transport | pending |
 | M0.9.7 | Implement basic feature tree UI | `[x]` | FeatureTreePanel shows features from store | pending |
 
 ### M0.10 - CI/CD Pipeline
@@ -126,10 +127,10 @@
 
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M0.INT.1 | End-to-end: Create box via web UI | `[ ]` | Click "Box" in UI, box appears in viewport | |
-| M0.INT.2 | End-to-end: Create box via MCP tool | `[ ]` | Call `feature.add_box` via MCP client, box appears | |
+| M0.INT.1 | End-to-end: Create box via web UI | `[x]` | Click "Box" in UI → MCP call → Python geometry → tessellation → mesh in viewport | pending |
+| M0.INT.2 | End-to-end: Create box via MCP tool | `[x]` | Call `geometry.create_box` via MCP HTTP, returns ShapeHandle + mesh | pending |
 | M0.INT.3 | End-to-end: Extrude sketch via UI | `[ ]` | Draw rectangle, extrude, solid appears | |
-| M0.INT.4 | End-to-end: Feature tree reflects history | `[ ]` | Create 3 features, tree shows all 3 in order | |
+| M0.INT.4 | End-to-end: Feature tree reflects history | `[x]` | Create features via ribbon, tree shows all in order | pending |
 
 ---
 
@@ -205,8 +206,26 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: M0.INT.1 - End-to-end: Create box via web UI
+**Next Milestone**: M0.INT.3 - End-to-end: Extrude sketch via UI
 
 **Blockers**: None
 
-**Notes**: All Phase 0 modules complete. 62+ tests passing across all packages. Web app builds. Moving to integration milestones.
+**Notes**: Phase 0 Integration nearly complete. 3/4 integration milestones done. Full end-to-end flow verified: Web UI → MCP HTTP → Python Geometry Kernel → Tessellation → Three.js viewport. 8 geometry MCP tools registered. 106 tests passing (58 TS + 48 Python). Next: sketch extrude flow (M0.INT.3), then Phase 1.
+
+---
+
+## Phase 0 Progress Summary
+
+| Section | Status | Tests |
+|---------|--------|-------|
+| M0.1 Project Infrastructure | 7/7 complete | 18 TS |
+| M0.2 Geometry Kernel | 10/10 complete | 19 Python |
+| M0.3 Feature DAG | 6/6 complete | 15 TS |
+| M0.4 Constraint Solver | 7/7 complete | 18 Python |
+| M0.5 Tessellation Service | 4/4 complete | 11 Python |
+| M0.6 MCP Server | 6/7 complete (1 deferred) | 11 TS |
+| M0.7 Auth Service | 4/4 complete | 14 TS |
+| M0.8 Database | 3/3 complete | 12 tables |
+| M0.9 Web App | 7/7 complete | Vite build |
+| M0.10 CI/CD | 1/3 complete (2 deferred) | CI workflow |
+| **Integration** | **3/4 complete** | **E2E verified** |

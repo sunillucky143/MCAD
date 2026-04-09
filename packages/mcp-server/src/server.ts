@@ -1,0 +1,45 @@
+/**
+ * MCP Server Entry Point — Doc 02 §6, Doc 05 §1.1
+ *
+ * Starts the MCP HTTP transport server with all registered tools.
+ * The Python geometry API server must be running on port 9876.
+ */
+
+import { MCPServer } from './MCPServer';
+import { EventBus } from '@mcp-cad/event-bus';
+import { createHttpTransport } from './HttpTransport';
+import { createGeometryTools } from './GeometryTools';
+
+const PORT = 3001;
+
+async function main() {
+  // Initialize event bus
+  const eventBus = new EventBus();
+
+  // Initialize MCP server
+  const mcpServer = new MCPServer();
+  await mcpServer.initialize({ eventBus });
+
+  // Register geometry tools (Doc 02 §2.2)
+  const geometryTools = createGeometryTools();
+  for (const tool of geometryTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  console.log(`[MCP] Registered ${mcpServer.toolCount()} tools`);
+  console.log(`[MCP] Tools: ${mcpServer.listToolNames().join(', ')}`);
+
+  // Create and start HTTP transport (Doc 02 §6.2)
+  const app = createHttpTransport({ port: PORT, mcpServer });
+
+  app.listen(PORT, () => {
+    console.log(`[MCP] HTTP transport listening on http://127.0.0.1:${PORT}`);
+    console.log(`[MCP] Tool list: GET http://127.0.0.1:${PORT}/mcp/tools/list`);
+    console.log(`[MCP] Tool call: POST http://127.0.0.1:${PORT}/mcp/tools/call`);
+  });
+}
+
+main().catch((err) => {
+  console.error('[MCP] Fatal error:', err);
+  process.exit(1);
+});

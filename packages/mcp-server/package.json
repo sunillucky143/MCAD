@@ -8,12 +8,21 @@
     "build": "tsc",
     "test": "jest",
     "clean": "rm -rf dist",
-    "lint": "eslint src/"
+    "lint": "eslint src/",
+    "serve": "node dist/server.js"
   },
   "dependencies": {
+    "@mcp-cad/event-bus": "*",
     "@mcp-cad/shared-types": "*",
-    "@mcp-cad/event-bus": "*"
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
   },
-  "files": ["dist"],
-  "license": "ISC"
+  "files": [
+    "dist"
+  ],
+  "license": "ISC",
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6"
+  }
 }
