@@ -126,6 +126,11 @@ class ExtrudeSketchRequest(BaseModel):
     sketchId: str
     depth: float
 
+class RevolveSketchRequest(BaseModel):
+    sketchId: str
+    axis: str = "Y"  # "X", "Y", or "Z"
+    angle: float = 360.0  # degrees
+
 class EntityResponse(BaseModel):
     entityId: str
 
@@ -332,6 +337,31 @@ def extrude_sketch(req: ExtrudeSketchRequest):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Extrude failed: {str(e)}")
+
+
+# --- Revolve (Doc 02 §2.2) ---
+
+@app.post("/sketch/revolve", response_model=ShapeResponse)
+def revolve_sketch(req: RevolveSketchRequest):
+    """Revolve a closed sketch around an axis by a given angle."""
+    sketch = sketches.get(req.sketchId)
+    if not sketch:
+        raise HTTPException(status_code=404, detail=f"Sketch '{req.sketchId}' not found")
+    if not sketch.closed:
+        raise HTTPException(status_code=400, detail="Sketch must be closed before revolve")
+
+    try:
+        lines = [e for e in sketch.entities.values() if e.entity_type == "line"]
+        if not lines:
+            raise HTTPException(status_code=400, detail="Sketch has no line entities to revolve")
+
+        line_params = [line.params for line in lines]
+        handle = kernel.revolve_sketch(line_params, axis=req.axis, angle=req.angle)
+        return ShapeResponse(shapeHandle=handle)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Revolve failed: {str(e)}")
 
 
 # --- Lifecycle ---

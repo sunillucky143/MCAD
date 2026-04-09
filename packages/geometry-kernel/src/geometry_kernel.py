@@ -74,6 +74,61 @@ class GeometryKernel:
             shape = wp.val().wrapped
         return self._store(shape)
 
+    def revolve(self, workplane, axis_point: tuple, axis_dir: tuple, angle: float) -> str:
+        """Revolve a 2D profile around an axis by angle degrees (Doc 02 §2.2).
+
+        Args:
+            workplane: CadQuery Workplane with pending 2D profile
+            axis_point: (x, y, z) point on the revolution axis
+            axis_dir: (x, y, z) direction vector of the axis
+            angle: Revolution angle in degrees (360 = full revolution)
+        """
+        from OCP.gp import gp_Ax1, gp_Pnt, gp_Dir
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeRevol
+        import math
+
+        if hasattr(workplane, 'val'):
+            wire = workplane.val().wrapped
+        else:
+            wire = workplane
+
+        # Build face from wire for revolve
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+        face = BRepBuilderAPI_MakeFace(wire).Face()
+
+        ax = gp_Ax1(
+            gp_Pnt(*axis_point),
+            gp_Dir(*axis_dir),
+        )
+        revolver = BRepPrimAPI_MakeRevol(face, ax, math.radians(angle))
+        revolver.Build()
+        return self._store(revolver.Shape())
+
+    def revolve_sketch(self, sketch_lines: list[dict], axis: str = "Y", angle: float = 360.0) -> str:
+        """Revolve a sketch profile (list of line params) around an axis.
+
+        Higher-level API used by the API server.
+        """
+        # Build wire from sketch lines
+        wp = cq.Workplane("XY")
+        first = sketch_lines[0]
+        wp = wp.moveTo(first["x1"], first["y1"])
+        for line in sketch_lines:
+            wp = wp.lineTo(line["x2"], line["y2"])
+        wp = wp.close()
+
+        # Axis mapping
+        axis_map = {
+            "X": ((0, 0, 0), (1, 0, 0)),
+            "Y": ((0, 0, 0), (0, 1, 0)),
+            "Z": ((0, 0, 0), (0, 0, 1)),
+        }
+        if axis.upper() not in axis_map:
+            raise ValueError(f"Unknown axis: {axis}. Use X, Y, or Z.")
+        axis_point, axis_dir = axis_map[axis.upper()]
+
+        return self.revolve(wp, axis_point, axis_dir, angle)
+
     # --- Boolean (Doc 02 §2.2) ---
 
     def boolean(self, a_handle: str, b_handle: str, op: str) -> str:

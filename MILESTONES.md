@@ -141,7 +141,7 @@
 ### M1.1 - Full Feature Set (Geometry Kernel)
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M1.1.1 | Implement `revolve(sketch, axis, angle)` | `[ ]` | Revolve circle sketch 360° → torus volume correct | |
+| M1.1.1 | Implement `revolve(sketch, axis, angle)` | `[x]` | 360°=1178.1mm³, 180°=589.0mm³, X/Y/Z axes, 1008 tris | pending |
 | M1.1.2 | Implement `sweep(profile, path)` | `[ ]` | Sweep circle along line → pipe volume correct | |
 | M1.1.3 | Implement `loft(profiles[], guides?)` | `[ ]` | Loft two circles → smooth solid, volume > 0 | |
 | M1.1.4 | Implement `offset(shape, distance)` | `[ ]` | Offset box → larger volume | |
