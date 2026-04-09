@@ -7,7 +7,6 @@
 
 import {
   MCPToolDefinition,
-  MCPToolCallRecord,
   UserRole,
 } from '@mcp-cad/shared-types';
 
