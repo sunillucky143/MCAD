@@ -10,6 +10,7 @@ import { EventBus } from '@mcp-cad/event-bus';
 import { createHttpTransport } from './HttpTransport';
 import { createGeometryTools } from './GeometryTools';
 import { createSketchTools } from './SketchTools';
+import { createFeatureTools } from './FeatureTools';
 
 const PORT = 3001;
 
@@ -30,6 +31,12 @@ async function main() {
   // Register sketch + extrude tools (Doc 03 §2.1, §2.2)
   const sketchTools = createSketchTools();
   for (const tool of sketchTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register M1.1 feature tools (revolve, sweep, loft, chamfer, offset, patterns, mirror, hole)
+  const featureTools = createFeatureTools();
+  for (const tool of featureTools) {
     mcpServer.registerTool(tool);
   }
 
