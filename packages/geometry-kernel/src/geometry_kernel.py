@@ -421,6 +421,94 @@ class GeometryKernel:
         result = BRepAlgoAPI_Fuse(shape, mirrored).Shape()
         return self._store(result)
 
+    # --- Hole Wizard (Doc 03 §MCP Tools) ---
+
+    def hole_wizard(self, shape_handle: str, face_index: int,
+                    x: float, y: float, hole_type: str, diameter: float,
+                    depth: float = 0) -> str:
+        """Create a hole on a face of a shape (Doc 03 feature.add_hole).
+
+        Args:
+            shape_handle: Target shape
+            face_index: Index of face to place hole on
+            x, y: Position on the face (in face-local 2D coordinates mapped to 3D)
+            hole_type: "through" or "blind"
+            diameter: Hole diameter
+            depth: Hole depth (only for blind holes; through uses bounding box)
+        Returns:
+            Handle to shape with hole subtracted
+        """
+        from OCP.gp import gp_Pnt, gp_Dir, gp_Ax2, gp_Vec
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+        from OCP.BRepGProp import BRepGProp_Face
+        from OCP.GeomLProp import GeomLProp_SLProps
+
+        shape = self._get(shape_handle)
+        faces = self._get_faces_raw(shape)
+        if face_index < 0 or face_index >= len(faces):
+            raise ValueError(f"Face index {face_index} out of range (0..{len(faces)-1})")
+
+        face = faces[face_index]
+
+        # Get the face surface normal at the UV center
+        from OCP.BRep import BRep_Tool
+        from OCP.TopAbs import TopAbs_FACE
+        surface = BRep_Tool.Surface_s(face)
+        from OCP.BRepTools import BRepTools
+        umin, umax, vmin, vmax = BRepTools.UVBounds_s(face)
+        u_mid = (umin + umax) / 2
+        v_mid = (vmin + vmax) / 2
+
+        from OCP.gp import gp_Pnt2d
+        props = GeomLProp_SLProps(surface, u_mid, v_mid, 1, 1e-6)
+        normal = props.Normal()
+        center = props.Value()
+
+        # Place hole center at (x, y) offset from face center
+        # Use face tangent directions for offset
+        d1 = props.D1U()
+        d2 = props.D1V()
+        d1.Normalize()
+        d2.Normalize()
+
+        hole_center = gp_Pnt(
+            center.X() + d1.X() * x + d2.X() * y,
+            center.Y() + d1.Y() * x + d2.Y() * y,
+            center.Z() + d1.Z() * x + d2.Z() * y,
+        )
+
+        # Determine hole depth
+        if hole_type == "through":
+            # Use bounding box diagonal as safe through-all depth
+            box = Bnd_Box()
+            BRepBndLib.Add_s(shape, box)
+            xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+            diag = ((xmax-xmin)**2 + (ymax-ymin)**2 + (zmax-zmin)**2) ** 0.5
+            hole_depth = diag * 2  # generous through-all
+        elif hole_type == "blind":
+            if depth <= 0:
+                raise ValueError("Blind hole requires positive depth")
+            hole_depth = depth
+        else:
+            raise ValueError(f"hole_type must be 'through' or 'blind', got '{hole_type}'")
+
+        radius = diameter / 2
+
+        # Build cylinder along negative normal (into the shape)
+        # Start from outside the shape, drill through
+        start_pt = gp_Pnt(
+            hole_center.X() + normal.X() * hole_depth / 2,
+            hole_center.Y() + normal.Y() * hole_depth / 2,
+            hole_center.Z() + normal.Z() * hole_depth / 2,
+        )
+        neg_normal = gp_Dir(-normal.X(), -normal.Y(), -normal.Z())
+        ax2 = gp_Ax2(start_pt, neg_normal)
+        cylinder = BRepPrimAPI_MakeCylinder(ax2, radius, hole_depth).Shape()
+
+        # Subtract cylinder from shape
+        result = BRepAlgoAPI_Cut(shape, cylinder).Shape()
+        return self._store(result)
+
     # --- Query (Doc 02 §2.2) ---
 
     def get_mass_properties(self, handle: str) -> dict:

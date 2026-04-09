@@ -148,7 +148,7 @@
 | M1.1.5 | Implement `pattern_linear(shape, dir, count, spacing)` | `[x]` | 3×box along X → vol=3000 ✓ | 2026-04-09 |
 | M1.1.6 | Implement `pattern_circular(shape, axis, count)` | `[x]` | 4 around Z → vol=625 (non-sym) ✓ | 2026-04-09 |
 | M1.1.7 | Implement `mirror(shape, plane)` | `[x]` | Mirror across YZ → vol=375 ✓ | 2026-04-09 |
-| M1.1.8 | Implement `hole_wizard(shape, face, pos, type, size)` | `[ ]` | Through-hole reduces volume, correct diameter | |
+| M1.1.8 | Implement `hole_wizard(shape, face, pos, type, size)` | `[x]` | Through-hole d=10 on 20³ box → vol=6429.2 ✓ | 2026-04-09 |
 | M1.1.9 | Register M1.1 tools as MCP tools + API endpoints | `[ ]` | All new tools callable via MCP HTTP | |
 | M1.1.10 | Add M1.1 feature buttons to web UI ribbon | `[ ]` | Each feature button creates geometry in viewport | |
 

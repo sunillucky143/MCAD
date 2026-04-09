@@ -88,6 +88,15 @@ class MirrorRequest(BaseModel):
     shapeHandle: str
     plane: str  # "XY", "YZ", "XZ"
 
+class HoleWizardRequest(BaseModel):
+    shapeHandle: str
+    faceIndex: int
+    x: float = 0
+    y: float = 0
+    holeType: str = "through"  # "through" | "blind"
+    diameter: float
+    depth: float = 0  # only for blind holes
+
 class TessellateRequest(BaseModel):
     shapeHandle: str
     lod: str = "medium"
@@ -276,6 +285,19 @@ def pattern_circular(req: PatternCircularRequest):
 def mirror_shape(req: MirrorRequest):
     try:
         handle = kernel.mirror(req.shapeHandle, req.plane)
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/geometry/hole-wizard", response_model=ShapeResponse)
+def hole_wizard(req: HoleWizardRequest):
+    try:
+        handle = kernel.hole_wizard(
+            req.shapeHandle, req.faceIndex,
+            req.x, req.y, req.holeType, req.diameter, req.depth,
+        )
         return ShapeResponse(shapeHandle=handle)
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
