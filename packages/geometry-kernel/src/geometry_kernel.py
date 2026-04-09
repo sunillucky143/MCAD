@@ -316,6 +316,111 @@ class GeometryKernel:
             raise RuntimeError(f"Offset by {distance} failed")
         return self._store(offset_builder.Shape())
 
+    # --- Patterns & Mirror (Doc 03 §MCP Tools) ---
+
+    def pattern_linear(self, shape_handle: str, direction: tuple[float, float, float],
+                       count: int, spacing: float) -> str:
+        """Create a linear pattern by copying and fusing a shape along a direction.
+
+        Args:
+            shape_handle: Shape to pattern
+            direction: Unit direction vector (x, y, z)
+            count: Total number of copies (including original)
+            spacing: Distance between copies
+        Returns:
+            Handle to the fused union of all copies
+        """
+        from OCP.gp import gp_Vec, gp_Trsf
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+
+        if count < 1:
+            raise ValueError("Count must be at least 1")
+
+        shape = self._get(shape_handle)
+        dx, dy, dz = direction
+        length = (dx**2 + dy**2 + dz**2) ** 0.5
+        if length < 1e-10:
+            raise ValueError("Direction vector must be non-zero")
+        # Normalize
+        dx, dy, dz = dx / length, dy / length, dz / length
+
+        result = shape
+        for i in range(1, count):
+            trsf = gp_Trsf()
+            trsf.SetTranslation(gp_Vec(dx * spacing * i, dy * spacing * i, dz * spacing * i))
+            copy = BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+            result = BRepAlgoAPI_Fuse(result, copy).Shape()
+
+        return self._store(result)
+
+    def pattern_circular(self, shape_handle: str, axis: str, count: int) -> str:
+        """Create a circular pattern by rotating and fusing a shape around an axis.
+
+        Args:
+            shape_handle: Shape to pattern
+            axis: "X", "Y", or "Z"
+            count: Number of copies evenly distributed around 360°
+        """
+        from OCP.gp import gp_Ax1, gp_Pnt, gp_Dir, gp_Trsf
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+        import math
+
+        if count < 2:
+            raise ValueError("Circular pattern needs at least 2 copies")
+
+        shape = self._get(shape_handle)
+
+        axis_map = {
+            "X": gp_Dir(1, 0, 0),
+            "Y": gp_Dir(0, 1, 0),
+            "Z": gp_Dir(0, 0, 1),
+        }
+        if axis.upper() not in axis_map:
+            raise ValueError(f"Axis must be X, Y, or Z, got '{axis}'")
+
+        ax = gp_Ax1(gp_Pnt(0, 0, 0), axis_map[axis.upper()])
+        angle_step = 2 * math.pi / count
+
+        result = shape
+        for i in range(1, count):
+            trsf = gp_Trsf()
+            trsf.SetRotation(ax, angle_step * i)
+            copy = BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+            result = BRepAlgoAPI_Fuse(result, copy).Shape()
+
+        return self._store(result)
+
+    def mirror(self, shape_handle: str, plane: str) -> str:
+        """Mirror a shape across a coordinate plane and fuse with original.
+
+        Args:
+            shape_handle: Shape to mirror
+            plane: "XY", "YZ", or "XZ"
+        Returns:
+            Handle to the fused union of original + mirrored copy
+        """
+        from OCP.gp import gp_Ax2, gp_Pnt, gp_Dir, gp_Trsf
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+
+        shape = self._get(shape_handle)
+
+        plane_normals = {
+            "YZ": gp_Dir(1, 0, 0),  # mirror across YZ → flip X
+            "XZ": gp_Dir(0, 1, 0),  # mirror across XZ → flip Y
+            "XY": gp_Dir(0, 0, 1),  # mirror across XY → flip Z
+        }
+        if plane.upper() not in plane_normals:
+            raise ValueError(f"Plane must be XY, YZ, or XZ, got '{plane}'")
+
+        normal = plane_normals[plane.upper()]
+        ax2 = gp_Ax2(gp_Pnt(0, 0, 0), normal)
+        trsf = gp_Trsf()
+        trsf.SetMirror(ax2)
+
+        mirrored = BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+        result = BRepAlgoAPI_Fuse(shape, mirrored).Shape()
+        return self._store(result)
+
     # --- Query (Doc 02 §2.2) ---
 
     def get_mass_properties(self, handle: str) -> dict:

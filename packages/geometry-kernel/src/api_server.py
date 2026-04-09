@@ -71,6 +71,23 @@ class OffsetRequest(BaseModel):
     shapeHandle: str
     distance: float
 
+class PatternLinearRequest(BaseModel):
+    shapeHandle: str
+    directionX: float = 1
+    directionY: float = 0
+    directionZ: float = 0
+    count: int
+    spacing: float
+
+class PatternCircularRequest(BaseModel):
+    shapeHandle: str
+    axis: str = "Z"
+    count: int
+
+class MirrorRequest(BaseModel):
+    shapeHandle: str
+    plane: str  # "XY", "YZ", "XZ"
+
 class TessellateRequest(BaseModel):
     shapeHandle: str
     lod: str = "medium"
@@ -226,6 +243,44 @@ def offset(req: OffsetRequest):
         raise HTTPException(status_code=404, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Patterns & Mirror ---
+
+@app.post("/geometry/pattern-linear", response_model=ShapeResponse)
+def pattern_linear(req: PatternLinearRequest):
+    try:
+        handle = kernel.pattern_linear(
+            req.shapeHandle,
+            direction=(req.directionX, req.directionY, req.directionZ),
+            count=req.count,
+            spacing=req.spacing,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/geometry/pattern-circular", response_model=ShapeResponse)
+def pattern_circular(req: PatternCircularRequest):
+    try:
+        handle = kernel.pattern_circular(req.shapeHandle, req.axis, req.count)
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/geometry/mirror", response_model=ShapeResponse)
+def mirror_shape(req: MirrorRequest):
+    try:
+        handle = kernel.mirror(req.shapeHandle, req.plane)
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 # --- Tessellation ---

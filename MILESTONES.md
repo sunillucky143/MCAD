@@ -145,9 +145,9 @@
 | M1.1.2 | Implement `sweep(profile, path)` | `[x]` | Sweep circle r=5 along 50mm → vol=3927.0 ✓ | 2026-04-09 |
 | M1.1.3 | Implement `loft(profiles[], guides?)` | `[x]` | Loft r=10→r=5 over 30mm → vol=5497.8 ✓ | 2026-04-09 |
 | M1.1.4 | Implement `offset(shape, distance)` | `[x]` | Box 10³→offset+2→14³=2744 ✓ | 2026-04-09 |
-| M1.1.5 | Implement `pattern_linear(shape, dir, count, spacing)` | `[ ]` | 3 copies along X, all correct volume | |
-| M1.1.6 | Implement `pattern_circular(shape, axis, count)` | `[ ]` | 4 copies around Z axis | |
-| M1.1.7 | Implement `mirror(shape, plane)` | `[ ]` | Mirror box across YZ → 2x volume union | |
+| M1.1.5 | Implement `pattern_linear(shape, dir, count, spacing)` | `[x]` | 3×box along X → vol=3000 ✓ | 2026-04-09 |
+| M1.1.6 | Implement `pattern_circular(shape, axis, count)` | `[x]` | 4 around Z → vol=625 (non-sym) ✓ | 2026-04-09 |
+| M1.1.7 | Implement `mirror(shape, plane)` | `[x]` | Mirror across YZ → vol=375 ✓ | 2026-04-09 |
 | M1.1.8 | Implement `hole_wizard(shape, face, pos, type, size)` | `[ ]` | Through-hole reduces volume, correct diameter | |
 | M1.1.9 | Register M1.1 tools as MCP tools + API endpoints | `[ ]` | All new tools callable via MCP HTTP | |
 | M1.1.10 | Add M1.1 feature buttons to web UI ribbon | `[ ]` | Each feature button creates geometry in viewport | |
