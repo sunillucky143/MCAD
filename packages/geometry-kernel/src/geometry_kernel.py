@@ -295,6 +295,27 @@ class GeometryKernel:
         builder.Build()
         return self._store(builder.Shape())
 
+    def offset(self, shape_handle: str, distance: float) -> str:
+        """Offset all faces of a solid by a given distance (Doc 02 §2.2).
+
+        Positive distance expands the shape, negative shrinks it.
+        Uses BRepOffsetAPI_MakeOffsetShape for uniform offset.
+        """
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffsetShape
+        from OCP.BRepOffset import BRepOffset_Skin
+        from OCP.GeomAbs import GeomAbs_Intersection
+
+        shape = self._get(shape_handle)
+        offset_builder = BRepOffsetAPI_MakeOffsetShape()
+        offset_builder.PerformByJoin(
+            shape, distance, 1e-3,
+            BRepOffset_Skin, False, False, GeomAbs_Intersection
+        )
+        offset_builder.Build()
+        if not offset_builder.IsDone():
+            raise RuntimeError(f"Offset by {distance} failed")
+        return self._store(offset_builder.Shape())
+
     # --- Query (Doc 02 §2.2) ---
 
     def get_mass_properties(self, handle: str) -> dict:

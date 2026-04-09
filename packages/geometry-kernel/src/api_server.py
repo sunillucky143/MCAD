@@ -67,6 +67,10 @@ class ChamferRequest(BaseModel):
     edgeIndices: list[int]
     distance: float
 
+class OffsetRequest(BaseModel):
+    shapeHandle: str
+    distance: float
+
 class TessellateRequest(BaseModel):
     shapeHandle: str
     lod: str = "medium"
@@ -212,6 +216,16 @@ def chamfer(req: ChamferRequest):
         return ShapeResponse(shapeHandle=handle)
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+@app.post("/geometry/offset", response_model=ShapeResponse)
+def offset(req: OffsetRequest):
+    try:
+        handle = kernel.offset(req.shapeHandle, req.distance)
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # --- Tessellation ---
