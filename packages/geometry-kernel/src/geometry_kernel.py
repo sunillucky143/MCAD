@@ -129,6 +129,125 @@ class GeometryKernel:
 
         return self.revolve(wp, axis_point, axis_dir, angle)
 
+    def sweep(self, profile_handle: str, path_handle: str) -> str:
+        """Sweep a 2D profile along a 3D path edge (Doc 02 §2.2).
+
+        Args:
+            profile_handle: Handle to a wire/face shape (the cross-section)
+            path_handle: Handle to a wire/edge shape (the sweep path)
+        """
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipe
+        from OCP.TopoDS import TopoDS
+        from OCP.TopAbs import TopAbs_WIRE
+
+        profile = self._get(profile_handle)
+        path = self._get(path_handle)
+
+        # Ensure path is a wire
+        explorer = TopExp_Explorer(path, TopAbs_WIRE)
+        if explorer.More():
+            path_wire = TopoDS.Wire_s(explorer.Current())
+        else:
+            # Try to convert single edge to wire
+            from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeWire
+            edge_exp = TopExp_Explorer(path, TopAbs_EDGE)
+            if edge_exp.More():
+                wire_builder = BRepBuilderAPI_MakeWire(TopoDS.Edge_s(edge_exp.Current()))
+                path_wire = wire_builder.Wire()
+            else:
+                raise ValueError("Path shape contains no wire or edge")
+
+        pipe = BRepOffsetAPI_MakePipe(path_wire, profile)
+        pipe.Build()
+        if not pipe.IsDone():
+            raise RuntimeError("Sweep (MakePipe) failed")
+        return self._store(pipe.Shape())
+
+    def sweep_circle_along_line(
+        self, radius: float,
+        start: tuple[float, float, float],
+        end: tuple[float, float, float],
+    ) -> str:
+        """Sweep a circle profile along a straight line path.
+
+        Higher-level convenience API for common pipe creation.
+        """
+        # Create the path as a line edge
+        from OCP.gp import gp_Pnt, gp_Dir, gp_Ax2, gp_Circ
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire, BRepBuilderAPI_MakeFace
+        from OCP.GC import GC_MakeSegment
+
+        start_pt = gp_Pnt(*start)
+        end_pt = gp_Pnt(*end)
+        segment = GC_MakeSegment(start_pt, end_pt).Value()
+        path_edge = BRepBuilderAPI_MakeEdge(segment).Edge()
+        path_wire = BRepBuilderAPI_MakeWire(path_edge).Wire()
+
+        # Create circle profile perpendicular to path at start point
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        dz = end[2] - start[2]
+        length = (dx**2 + dy**2 + dz**2) ** 0.5
+        direction = gp_Dir(dx / length, dy / length, dz / length)
+
+        ax2 = gp_Ax2(start_pt, direction)
+        circle = gp_Circ(ax2, radius)
+        circle_edge = BRepBuilderAPI_MakeEdge(circle).Edge()
+        circle_wire = BRepBuilderAPI_MakeWire(circle_edge).Wire()
+        profile_face = BRepBuilderAPI_MakeFace(circle_wire).Face()
+
+        # Sweep
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipe
+        pipe = BRepOffsetAPI_MakePipe(path_wire, profile_face)
+        pipe.Build()
+        if not pipe.IsDone():
+            raise RuntimeError("Sweep failed")
+        return self._store(pipe.Shape())
+
+    def loft(self, wire_handles: list[str]) -> str:
+        """Loft through multiple wire profiles to create a smooth solid (Doc 02 §2.2).
+
+        Args:
+            wire_handles: List of shape handles — each must contain a wire (cross-section)
+        """
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+        from OCP.TopoDS import TopoDS
+        from OCP.TopAbs import TopAbs_WIRE
+
+        if len(wire_handles) < 2:
+            raise ValueError("Loft requires at least 2 profiles")
+
+        lofter = BRepOffsetAPI_ThruSections(True)  # True = solid result
+        for handle in wire_handles:
+            shape = self._get(handle)
+            explorer = TopExp_Explorer(shape, TopAbs_WIRE)
+            if explorer.More():
+                lofter.AddWire(TopoDS.Wire_s(explorer.Current()))
+            else:
+                raise ValueError(f"Shape '{handle}' contains no wire for loft")
+
+        lofter.Build()
+        if not lofter.IsDone():
+            raise RuntimeError("Loft (ThruSections) failed")
+        return self._store(lofter.Shape())
+
+    def create_circle_wire(self, cx: float, cy: float, cz: float,
+                           radius: float, normal: tuple[float, float, float] = (0, 0, 1)) -> str:
+        """Create a circle wire at a given center with a given normal direction.
+
+        Useful as a profile for loft or sweep operations.
+        """
+        from OCP.gp import gp_Pnt, gp_Dir, gp_Ax2, gp_Circ
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+
+        center = gp_Pnt(cx, cy, cz)
+        direction = gp_Dir(*normal)
+        ax2 = gp_Ax2(center, direction)
+        circle = gp_Circ(ax2, radius)
+        edge = BRepBuilderAPI_MakeEdge(circle).Edge()
+        wire = BRepBuilderAPI_MakeWire(edge).Wire()
+        return self._store(wire)
+
     # --- Boolean (Doc 02 §2.2) ---
 
     def boolean(self, a_handle: str, b_handle: str, op: str) -> str:

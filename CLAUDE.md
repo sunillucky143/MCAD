@@ -92,6 +92,21 @@ Do NOT skip these steps. Do NOT start coding from memory or assumptions.
 7. **Test after every change** — run the relevant tests (`turbo run test`, `pytest`, or manual verification) to confirm the change works
 8. **No guessing** — if unsure about an interface or behavior, read the design doc
 
+### Problem Solving (MANDATORY — no quick hacks)
+
+When an error or problem occurs, do NOT just patch it to make the current scenario work. Follow this process:
+
+1. **Identify the root cause** — read the error, trace it back, understand WHY it's happening, not just WHAT is happening
+2. **Design the approach** — once root cause is clear, think about the most efficient and correct fix. Pick the best-case approach, not the fastest hack
+3. **Apply the fix** — implement the solution properly
+4. **Test and verify** — confirm the fix works and doesn't break anything else
+5. **Only then move on** — do NOT move to the next task until the problem is fully resolved and verified
+
+**Code quality standards** — always keep code:
+- **Clean** — readable, well-structured, no dead code or leftover hacks
+- **Scalable** — solutions should work as the system grows, not just for the current case
+- **Maintainable** — future developers (or future AI) should be able to understand and modify the code easily
+
 ### Commit Workflow (CRITICAL)
 
 9. **Small commits** — one per milestone or small working change, with milestone ID prefix `[M0.2.3]`

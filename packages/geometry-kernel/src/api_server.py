@@ -131,6 +131,27 @@ class RevolveSketchRequest(BaseModel):
     axis: str = "Y"  # "X", "Y", or "Z"
     angle: float = 360.0  # degrees
 
+class SweepRequest(BaseModel):
+    radius: float
+    startX: float = 0
+    startY: float = 0
+    startZ: float = 0
+    endX: float = 0
+    endY: float = 0
+    endZ: float = 50
+
+class LoftRequest(BaseModel):
+    profiles: list[dict]  # [{"cx","cy","cz","radius","normalX","normalY","normalZ"}]
+
+class CreateCircleWireRequest(BaseModel):
+    cx: float = 0
+    cy: float = 0
+    cz: float = 0
+    radius: float
+    normalX: float = 0
+    normalY: float = 0
+    normalZ: float = 1
+
 class EntityResponse(BaseModel):
     entityId: str
 
@@ -362,6 +383,58 @@ def revolve_sketch(req: RevolveSketchRequest):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Revolve failed: {str(e)}")
+
+
+# --- Sweep (Doc 02 §2.2) ---
+
+@app.post("/geometry/sweep", response_model=ShapeResponse)
+def sweep(req: SweepRequest):
+    """Sweep a circle profile along a straight line path."""
+    try:
+        handle = kernel.sweep_circle_along_line(
+            radius=req.radius,
+            start=(req.startX, req.startY, req.startZ),
+            end=(req.endX, req.endY, req.endZ),
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Sweep failed: {str(e)}")
+
+
+# --- Loft (Doc 02 §2.2) ---
+
+@app.post("/geometry/create-circle-wire", response_model=ShapeResponse)
+def create_circle_wire(req: CreateCircleWireRequest):
+    """Create a circle wire profile for loft/sweep operations."""
+    try:
+        handle = kernel.create_circle_wire(
+            cx=req.cx, cy=req.cy, cz=req.cz,
+            radius=req.radius,
+            normal=(req.normalX, req.normalY, req.normalZ),
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Create circle wire failed: {str(e)}")
+
+@app.post("/geometry/loft", response_model=ShapeResponse)
+def loft(req: LoftRequest):
+    """Loft through multiple circle profiles to create a smooth solid."""
+    try:
+        # Create wire handles from profile definitions
+        wire_handles = []
+        for p in req.profiles:
+            wh = kernel.create_circle_wire(
+                cx=p.get("cx", 0), cy=p.get("cy", 0), cz=p.get("cz", 0),
+                radius=p["radius"],
+                normal=(p.get("normalX", 0), p.get("normalY", 0), p.get("normalZ", 1)),
+            )
+            wire_handles.append(wh)
+        handle = kernel.loft(wire_handles)
+        return ShapeResponse(shapeHandle=handle)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Loft failed: {str(e)}")
 
 
 # --- Lifecycle ---
