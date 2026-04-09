@@ -6,7 +6,10 @@
 import { useDocumentStore } from '../stores/documentStore';
 import { useUIStore } from '../stores/uiStore';
 import { useSceneStore } from '../stores/sceneStore';
-import { createBoxMesh, createCylinderMesh, createSphereMesh, extrudeRectangleMesh } from '../services/mcpClient';
+import {
+  createBoxMesh, createCylinderMesh, createSphereMesh,
+  extrudeRectangleMesh, revolveRectangleMesh, sweepMesh, loftMesh,
+} from '../services/mcpClient';
 
 const WORKBENCHES = [
   { id: 'part', label: 'Part' },
@@ -126,6 +129,48 @@ export function RibbonToolbar() {
     }
   };
 
+  const handleRevolve = async () => {
+    setStatus('Revolving sketch...');
+    try {
+      const { shapeHandle, mesh } = await revolveRectangleMesh(10, 0, 5, 3, 'Y', 360);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({ id: featureId, type: 'Revolve', params: { axis: 'Y', angle: 360 }, suppressed: false, createdBy: 'human' });
+      addMesh({ id: featureId, shapeHandle, featureType: 'Revolve', mesh });
+      setStatus(`Revolve created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleSweep = async () => {
+    setStatus('Sweeping pipe...');
+    try {
+      const { shapeHandle, mesh } = await sweepMesh(5, 0, 0, 0, 0, 0, 50);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({ id: featureId, type: 'Sweep', params: { radius: 5, length: 50 }, suppressed: false, createdBy: 'human' });
+      addMesh({ id: featureId, shapeHandle, featureType: 'Sweep', mesh });
+      setStatus(`Sweep created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleLoft = async () => {
+    setStatus('Lofting profiles...');
+    try {
+      const { shapeHandle, mesh } = await loftMesh([
+        { cx: 0, cy: 0, cz: 0, radius: 15, normalX: 0, normalY: 0, normalZ: 1 },
+        { cx: 0, cy: 0, cz: 40, radius: 8, normalX: 0, normalY: 0, normalZ: 1 },
+      ]);
+      const featureId = `feature-${Date.now()}`;
+      addFeature({ id: featureId, type: 'Loft', params: { profiles: 2 }, suppressed: false, createdBy: 'human' });
+      addMesh({ id: featureId, shapeHandle, featureType: 'Loft', mesh });
+      setStatus(`Loft created — ${mesh.triangleCount} triangles`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   return (
     <div
       style={{
@@ -188,6 +233,30 @@ export function RibbonToolbar() {
             border: '1px solid #5a3a6a',
           }}>
             Extrude
+          </button>
+          <button onClick={handleRevolve} style={{
+            ...toolButtonStyle,
+            background: '#3a2a4a',
+            color: '#b08fd9',
+            border: '1px solid #5a3a6a',
+          }}>
+            Revolve
+          </button>
+          <button onClick={handleSweep} style={{
+            ...toolButtonStyle,
+            background: '#3a2a4a',
+            color: '#b08fd9',
+            border: '1px solid #5a3a6a',
+          }}>
+            Sweep
+          </button>
+          <button onClick={handleLoft} style={{
+            ...toolButtonStyle,
+            background: '#3a2a4a',
+            color: '#b08fd9',
+            border: '1px solid #5a3a6a',
+          }}>
+            Loft
           </button>
         </>
       )}

@@ -140,3 +140,62 @@ export async function extrudeRectangleMesh(
 
   return { shapeHandle: shape.shapeHandle, sketchId: sketch.sketchId, mesh };
 }
+
+/**
+ * Revolve a rectangle sketch around an axis.
+ * Creates sketch → rectangle → close → revolve → tessellate.
+ */
+export async function revolveRectangleMesh(
+  x: number, y: number, width: number, height: number,
+  axis: string = 'Y', angle: number = 360,
+): Promise<{ shapeHandle: string; mesh: MeshData }> {
+  const sketch = await callMCPTool<{ sketchId: string }>({
+    tool: 'sketch.create', input: { planeId: 'XY' },
+  });
+  await callMCPTool({ tool: 'sketch.add_rectangle',
+    input: { sketchId: sketch.sketchId, x, y, width, height },
+  });
+  await callMCPTool({ tool: 'sketch.close', input: { sketchId: sketch.sketchId } });
+  const shape = await callMCPTool<{ shapeHandle: string }>({
+    tool: 'feature.add_revolve',
+    input: { sketchId: sketch.sketchId, axis, angle },
+  });
+  const mesh = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate', input: { shapeHandle: shape.shapeHandle, lod: 'medium' },
+  });
+  return { shapeHandle: shape.shapeHandle, mesh };
+}
+
+/**
+ * Sweep a circle along a straight line path.
+ */
+export async function sweepMesh(
+  radius: number,
+  startX: number, startY: number, startZ: number,
+  endX: number, endY: number, endZ: number,
+): Promise<{ shapeHandle: string; mesh: MeshData }> {
+  const shape = await callMCPTool<{ shapeHandle: string }>({
+    tool: 'feature.add_sweep',
+    input: { radius, startX, startY, startZ, endX, endY, endZ },
+  });
+  const mesh = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate', input: { shapeHandle: shape.shapeHandle, lod: 'medium' },
+  });
+  return { shapeHandle: shape.shapeHandle, mesh };
+}
+
+/**
+ * Loft through circle profiles.
+ */
+export async function loftMesh(
+  profiles: Array<{ cx?: number; cy?: number; cz?: number; radius: number;
+    normalX?: number; normalY?: number; normalZ?: number }>,
+): Promise<{ shapeHandle: string; mesh: MeshData }> {
+  const shape = await callMCPTool<{ shapeHandle: string }>({
+    tool: 'feature.add_loft', input: { profiles },
+  });
+  const mesh = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate', input: { shapeHandle: shape.shapeHandle, lod: 'medium' },
+  });
+  return { shapeHandle: shape.shapeHandle, mesh };
+}
