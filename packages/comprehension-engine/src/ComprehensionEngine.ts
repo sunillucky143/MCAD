@@ -37,6 +37,20 @@ export type IntentInferer = (input: IntentInfererInput) => Promise<DesignIntentM
 /** Function that builds a Pass-4 dependency graph for a shape. Injectable for tests. */
 export type DependencyMapper = (shapeHandle: string) => Promise<DependencyGraph>;
 
+/** Pass-5 input: everything the prior four passes produced. */
+export interface DKDSynthesizerInput {
+  documentId: string;
+  sourceFormat: string;
+  scan: GeometryScanReport;
+  multiView: MultiViewRender;
+  intent: DesignIntentModel;
+  dependencies: DependencyGraph;
+  fileMetadata?: Record<string, unknown>;
+}
+
+/** Function that calls a language model to synthesize a final DKD. */
+export type DKDSynthesizer = (input: DKDSynthesizerInput) => Promise<DesignKnowledgeDocument>;
+
 const DEFAULT_GEOMETRY_API = 'http://127.0.0.1:9876';
 
 /** Default scanner that hits the Python geometry kernel HTTP API. */
@@ -187,6 +201,112 @@ export function createHttpDependencyMapper(
   };
 }
 
+/**
+ * Default Claude DKD synthesizer (Pass 5).
+ *
+ * Hands Claude the full set of pass 1-4 artifacts (scan, 8 view PNGs,
+ * intent, dependency graph) and asks it to return a DesignKnowledgeDocument
+ * matching the Doc 01 §7.3 schema. Reads ANTHROPIC_API_KEY from env unless
+ * overridden. The factory is cheap — it does not validate the key.
+ */
+export interface ClaudeDKDSynthesizerOptions {
+  apiKey?: string;
+  model?: string;
+  apiUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+export function createClaudeDKDSynthesizer(
+  opts: ClaudeDKDSynthesizerOptions = {},
+): DKDSynthesizer {
+  const apiUrl = opts.apiUrl ?? 'https://api.anthropic.com/v1/messages';
+  const model = opts.model ?? 'claude-opus-4-6';
+  const fetchImpl = opts.fetchImpl ?? fetch;
+
+  return async (input) => {
+    const apiKey = opts.apiKey ?? process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        'ANTHROPIC_API_KEY is not set — provide one via createClaudeDKDSynthesizer({ apiKey })',
+      );
+    }
+
+    const systemPrompt =
+      'You are a CAD design-knowledge synthesist. You will be given the full output ' +
+      'of a 4-pass comprehension pipeline for a B-Rep solid: a topology scan, 8 ' +
+      'orthographic + isometric renders, an inferred design intent, and a face ' +
+      'adjacency graph. Your job is to return ONLY a JSON object matching this ' +
+      'TypeScript shape: { documentId: string; generatedAt: string; identity: ' +
+      '{ inferredPurpose: string; sourceFormat: string; parametricFidelity: ' +
+      '"full" | "partial" | "dumb"; materialInferred: string | null; envelopeMm: ' +
+      '{ minX:number; minY:number; minZ:number; maxX:number; maxY:number; maxZ:number } }; ' +
+      'featureInventory: { id: string; label: string; type: string; faceIds: number[] }[]; ' +
+      'dependencyGraph: { from:number; to:number; kind:"adjacent"|"tangent"|"parent"|"child" }[]; ' +
+      'criticalZones: { id: string; reason: string; faceIds: number[] }[]; ' +
+      'unknowns: { question: string; context: string }[]; ' +
+      'confidenceScores: { geometryUnderstood: number; intentRecovered: number; overallConfidence: number }; ' +
+      'claudeStatement: string }. No prose outside the JSON.';
+
+    const userContent: Array<Record<string, unknown>> = [
+      {
+        type: 'text',
+        text:
+          `Document: ${input.documentId}\n` +
+          `Source format: ${input.sourceFormat}\n` +
+          `Scan: ${JSON.stringify(input.scan)}\n` +
+          `Intent: ${JSON.stringify(input.intent)}\n` +
+          `Dependencies: ${JSON.stringify(input.dependencies)}\n` +
+          `File metadata: ${JSON.stringify(input.fileMetadata ?? {})}`,
+      },
+    ];
+    for (const view of input.multiView.views) {
+      userContent.push({ type: 'text', text: `View: ${view.name}` });
+      userContent.push({
+        type: 'image',
+        source: {
+          type: 'base64',
+          media_type: 'image/png',
+          data: view.imageBase64,
+        },
+      });
+    }
+
+    const res = await fetchImpl(apiUrl, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userContent }],
+      }),
+    });
+
+    if (!res.ok) {
+      const detail = await res.text().catch(() => res.statusText);
+      throw new Error(`Claude API error ${res.status}: ${detail}`);
+    }
+
+    const body = (await res.json()) as {
+      content?: Array<{ type: string; text?: string }>;
+    };
+    const text = body.content?.find((b) => b.type === 'text')?.text ?? '';
+    if (!text) {
+      throw new Error('Claude API returned no text content');
+    }
+    const jsonStart = text.indexOf('{');
+    const jsonEnd = text.lastIndexOf('}');
+    if (jsonStart < 0 || jsonEnd <= jsonStart) {
+      throw new Error(`Claude DKD reply is not JSON: ${text.slice(0, 200)}`);
+    }
+    return JSON.parse(text.slice(jsonStart, jsonEnd + 1)) as DesignKnowledgeDocument;
+  };
+}
+
 export class ComprehensionEngine implements IModule {
   readonly id = 'comprehension-engine';
   readonly version = '0.1.0';
@@ -198,17 +318,20 @@ export class ComprehensionEngine implements IModule {
   private multiViewRenderer: MultiViewRenderer;
   private intentInferer: IntentInferer;
   private dependencyMapper: DependencyMapper;
+  private dkdSynthesizer: DKDSynthesizer;
 
   constructor(
     scanner: GeometryScanner = createHttpGeometryScanner(),
     multiViewRenderer: MultiViewRenderer = createHttpMultiViewRenderer(),
     intentInferer: IntentInferer = createClaudeIntentInferer(),
     dependencyMapper: DependencyMapper = createHttpDependencyMapper(),
+    dkdSynthesizer: DKDSynthesizer = createClaudeDKDSynthesizer(),
   ) {
     this.scanner = scanner;
     this.multiViewRenderer = multiViewRenderer;
     this.intentInferer = intentInferer;
     this.dependencyMapper = dependencyMapper;
+    this.dkdSynthesizer = dkdSynthesizer;
   }
 
   async initialize(_config: ModuleConfig): Promise<void> {
@@ -382,6 +505,57 @@ export class ComprehensionEngine implements IModule {
       const graph = await this.dependencyMapper(job.shapeHandle);
       job.dependencies = graph;
       return graph;
+    } catch (err) {
+      job.status = 'failed';
+      job.error = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
+  }
+
+  /**
+   * Pass 5 — DKD synthesis (Doc 01 §7.2, §7.3).
+   *
+   * Sends all prior pass outputs to Claude and stores the resulting
+   * DesignKnowledgeDocument on the job. This is the terminal pass:
+   * on success the job transitions to `completed` and `completedAt`
+   * is stamped, unlocking AI write tools via the DKD gate middleware.
+   * Gated on Passes 1-4 having produced their respective outputs.
+   */
+  async runSynthesis(
+    documentId: string,
+    fileMetadata?: Record<string, unknown>,
+  ): Promise<DesignKnowledgeDocument> {
+    const job = this.jobs.get(documentId);
+    if (!job) {
+      throw new Error(`No comprehension job for document ${documentId} — run Pass 1 first`);
+    }
+    if (!job.scanReport) {
+      throw new Error(`Pass 1 (scan) has not completed for ${documentId}`);
+    }
+    if (!job.multiView) {
+      throw new Error(`Pass 2 (multi-view) has not completed for ${documentId}`);
+    }
+    if (!job.intent) {
+      throw new Error(`Pass 3 (intent) has not completed for ${documentId}`);
+    }
+    if (!job.dependencies) {
+      throw new Error(`Pass 4 (dependency map) has not completed for ${documentId}`);
+    }
+    job.status = 'synthesizing';
+    try {
+      const dkd = await this.dkdSynthesizer({
+        documentId,
+        sourceFormat: job.sourceFormat,
+        scan: job.scanReport,
+        multiView: job.multiView,
+        intent: job.intent,
+        dependencies: job.dependencies,
+        fileMetadata,
+      });
+      job.dkd = dkd;
+      job.status = 'completed';
+      job.completedAt = new Date().toISOString();
+      return dkd;
     } catch (err) {
       job.status = 'failed';
       job.error = err instanceof Error ? err.message : String(err);

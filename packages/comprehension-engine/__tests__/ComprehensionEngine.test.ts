@@ -1,7 +1,9 @@
 import {
   ComprehensionEngine,
+  createClaudeDKDSynthesizer,
   createClaudeIntentInferer,
   type DependencyMapper,
+  type DKDSynthesizer,
   type GeometryScanner,
   type IntentInferer,
   type MultiViewRenderer,
@@ -9,6 +11,7 @@ import {
 import type {
   DependencyGraph,
   DesignIntentModel,
+  DesignKnowledgeDocument,
   GeometryScanReport,
   MultiViewRender,
 } from '../src/types';
@@ -63,6 +66,36 @@ const fakeGraph: DependencyGraph = {
 };
 
 const fakeMapper: DependencyMapper = async () => fakeGraph;
+
+const fakeDKD: DesignKnowledgeDocument = {
+  documentId: 'doc-1',
+  generatedAt: '2026-04-10T12:00:00.000Z',
+  identity: {
+    inferredPurpose: 'mounting bracket',
+    sourceFormat: 'STEP',
+    parametricFidelity: 'dumb',
+    materialInferred: 'aluminum',
+    envelopeMm: { minX: 0, minY: 0, minZ: 0, maxX: 10, maxY: 10, maxZ: 10 },
+  },
+  featureInventory: [
+    { id: 'f1', label: 'mounting hole', type: 'hole', faceIds: [3, 4] },
+  ],
+  dependencyGraph: fakeGraph.edges,
+  criticalZones: [
+    { id: 'cz1', reason: 'bolt interface', faceIds: [3] },
+  ],
+  unknowns: [
+    { question: 'what torque rating?', context: 'mounting hole spec' },
+  ],
+  confidenceScores: {
+    geometryUnderstood: 0.95,
+    intentRecovered: 0.85,
+    overallConfidence: 0.9,
+  },
+  claudeStatement: 'Aluminum mounting bracket with one through-hole.',
+};
+
+const fakeSynthesizer: DKDSynthesizer = async () => fakeDKD;
 
 describe('ComprehensionEngine — M1.5.1 scaffold', () => {
   let engine: ComprehensionEngine;
@@ -379,5 +412,171 @@ describe('ComprehensionEngine — M1.5.5 Pass 4: dependency map', () => {
     await expect(e.runDependencyMap('doc-1')).rejects.toThrow('graph offline');
     expect(e.getJob('doc-1')?.status).toBe('failed');
     expect(e.getJob('doc-1')?.error).toBe('graph offline');
+  });
+});
+
+describe('ComprehensionEngine — M1.5.6 Pass 5: DKD synthesis', () => {
+  let engine: ComprehensionEngine;
+
+  beforeEach(async () => {
+    engine = new ComprehensionEngine(
+      fakeScanner,
+      fakeRenderer,
+      fakeInferer,
+      fakeMapper,
+      fakeSynthesizer,
+    );
+    await engine.initialize({});
+  });
+
+  async function runAllPriorPasses(e: ComprehensionEngine, docId = 'doc-1') {
+    await e.runScan(docId, 'shape-1', 'STEP');
+    await e.runMultiView(docId);
+    await e.runIntent(docId);
+    await e.runDependencyMap(docId);
+  }
+
+  it('synthesizes the DKD after all four prior passes and marks completed', async () => {
+    await runAllPriorPasses(engine);
+    const dkd = await engine.runSynthesis('doc-1');
+    expect(dkd).toEqual(fakeDKD);
+    const job = engine.getJob('doc-1');
+    expect(job?.dkd).toEqual(fakeDKD);
+    expect(job?.status).toBe('completed');
+    expect(job?.completedAt).toBeDefined();
+    expect(engine.hasCompletedDKD('doc-1')).toBe(true);
+    expect(engine.getDKD('doc-1')).toEqual(fakeDKD);
+  });
+
+  it('passes all four prior outputs + metadata to the synthesizer', async () => {
+    let captured: Parameters<DKDSynthesizer>[0] | undefined;
+    const spy: DKDSynthesizer = async (input) => {
+      captured = input;
+      return fakeDKD;
+    };
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      fakeRenderer,
+      fakeInferer,
+      fakeMapper,
+      spy,
+    );
+    await e.initialize({});
+    await runAllPriorPasses(e, 'doc-2');
+    await e.runSynthesis('doc-2', { author: 'Sunil' });
+    expect(captured?.documentId).toBe('doc-2');
+    expect(captured?.sourceFormat).toBe('STEP');
+    expect(captured?.scan).toEqual(fakeReport);
+    expect(captured?.multiView).toEqual(fakeMultiView);
+    expect(captured?.intent).toEqual(fakeIntent);
+    expect(captured?.dependencies).toEqual(fakeGraph);
+    expect(captured?.fileMetadata).toEqual({ author: 'Sunil' });
+  });
+
+  it('refuses to run if no job exists', async () => {
+    await expect(engine.runSynthesis('doc-x')).rejects.toThrow(/No comprehension job/);
+  });
+
+  it('refuses to run before Pass 2', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await expect(engine.runSynthesis('doc-1')).rejects.toThrow(/Pass 2/);
+  });
+
+  it('refuses to run before Pass 3', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await engine.runMultiView('doc-1');
+    await expect(engine.runSynthesis('doc-1')).rejects.toThrow(/Pass 3/);
+  });
+
+  it('refuses to run before Pass 4', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await engine.runMultiView('doc-1');
+    await engine.runIntent('doc-1');
+    await expect(engine.runSynthesis('doc-1')).rejects.toThrow(/Pass 4/);
+  });
+
+  it('marks job failed when synthesizer throws', async () => {
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      fakeRenderer,
+      fakeInferer,
+      fakeMapper,
+      async () => { throw new Error('claude overloaded'); },
+    );
+    await e.initialize({});
+    await runAllPriorPasses(e);
+    await expect(e.runSynthesis('doc-1')).rejects.toThrow('claude overloaded');
+    expect(e.getJob('doc-1')?.status).toBe('failed');
+    expect(e.hasCompletedDKD('doc-1')).toBe(false);
+  });
+});
+
+describe('createClaudeDKDSynthesizer', () => {
+  const inputArg = {
+    documentId: 'doc-1',
+    sourceFormat: 'STEP',
+    scan: fakeReport,
+    multiView: fakeMultiView,
+    intent: fakeIntent,
+    dependencies: fakeGraph,
+  };
+
+  it('throws a clear error when no API key is configured', async () => {
+    const original = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    try {
+      const syn = createClaudeDKDSynthesizer({
+        fetchImpl: (async () => new Response()) as typeof fetch,
+      });
+      await expect(syn(inputArg)).rejects.toThrow(/ANTHROPIC_API_KEY/);
+    } finally {
+      if (original !== undefined) process.env.ANTHROPIC_API_KEY = original;
+    }
+  });
+
+  it('posts scan + intent + graph + 8 images and parses DKD JSON reply', async () => {
+    let capturedBody: Record<string, unknown> | undefined;
+    const fakeFetch: typeof fetch = (async (_url: unknown, init?: RequestInit) => {
+      capturedBody = JSON.parse(String(init?.body));
+      return new Response(
+        JSON.stringify({
+          content: [{ type: 'text', text: JSON.stringify(fakeDKD) }],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const syn = createClaudeDKDSynthesizer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
+    const result = await syn(inputArg);
+    expect(result).toEqual(fakeDKD);
+    const messages = capturedBody?.messages as Array<{ content: Array<{ type: string; text?: string }> }>;
+    const imageBlocks = messages[0].content.filter((c) => c.type === 'image');
+    expect(imageBlocks).toHaveLength(8);
+    const textBlock = messages[0].content.find((c) => c.type === 'text')?.text ?? '';
+    expect(textBlock).toContain('Intent:');
+    expect(textBlock).toContain('Dependencies:');
+  });
+
+  it('tolerates stray prose around the JSON reply', async () => {
+    const fakeFetch: typeof fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: 'text',
+              text: `Here is the DKD: ${JSON.stringify(fakeDKD)}\nDone.`,
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch;
+    const syn = createClaudeDKDSynthesizer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
+    await expect(syn(inputArg)).resolves.toEqual(fakeDKD);
+  });
+
+  it('surfaces non-200 responses with the body text', async () => {
+    const fakeFetch: typeof fetch = (async () =>
+      new Response('server_error', { status: 500 })) as unknown as typeof fetch;
+    const syn = createClaudeDKDSynthesizer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
+    await expect(syn(inputArg)).rejects.toThrow(/500/);
   });
 });

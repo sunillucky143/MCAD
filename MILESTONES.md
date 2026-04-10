@@ -189,7 +189,7 @@
 | M1.5.3 | Implement Pass 2: multi-view tessellation | `[x]` | 8 rendered views as images | |
 | M1.5.4 | Implement Pass 3: design intent (Claude vision) | `[x]` | Claude generates DesignIntentModel | |
 | M1.5.5 | Implement Pass 4: dependency graph | `[x]` | OCCT adjacency traversal → DependencyGraph | |
-| M1.5.6 | Implement Pass 5: DKD synthesis | `[ ]` | Claude generates full DKD document | |
+| M1.5.6 | Implement Pass 5: DKD synthesis | `[x]` | Claude generates full DKD document | |
 | M1.5.7 | Register comprehension MCP tools | `[ ]` | comprehension.run, get_dkd, get_status | |
 
 ### M1.6 - AI Agent Loop

@@ -4,6 +4,7 @@ export {
   createHttpMultiViewRenderer,
   createClaudeIntentInferer,
   createHttpDependencyMapper,
+  createClaudeDKDSynthesizer,
 } from './ComprehensionEngine';
 export type {
   GeometryScanner,
@@ -12,6 +13,9 @@ export type {
   IntentInfererInput,
   ClaudeIntentInfererOptions,
   DependencyMapper,
+  DKDSynthesizer,
+  DKDSynthesizerInput,
+  ClaudeDKDSynthesizerOptions,
 } from './ComprehensionEngine';
 export type {
   BoundingBox,
