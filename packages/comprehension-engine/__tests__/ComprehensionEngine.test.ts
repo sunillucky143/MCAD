@@ -1,11 +1,13 @@
 import {
   ComprehensionEngine,
   createClaudeIntentInferer,
+  type DependencyMapper,
   type GeometryScanner,
   type IntentInferer,
   type MultiViewRenderer,
 } from '../src/ComprehensionEngine';
 import type {
+  DependencyGraph,
   DesignIntentModel,
   GeometryScanReport,
   MultiViewRender,
@@ -50,6 +52,17 @@ const fakeIntent: DesignIntentModel = {
 };
 
 const fakeInferer: IntentInferer = async () => fakeIntent;
+
+const fakeGraph: DependencyGraph = {
+  nodes: [0, 1, 2, 3, 4, 5],
+  edges: [
+    { from: 0, to: 1, kind: 'adjacent' },
+    { from: 0, to: 2, kind: 'adjacent' },
+    { from: 1, to: 3, kind: 'tangent' },
+  ],
+};
+
+const fakeMapper: DependencyMapper = async () => fakeGraph;
 
 describe('ComprehensionEngine — M1.5.1 scaffold', () => {
   let engine: ComprehensionEngine;
@@ -313,5 +326,58 @@ describe('createClaudeIntentInferer', () => {
       new Response('rate_limit_exceeded', { status: 429 })) as unknown as typeof fetch;
     const inferer = createClaudeIntentInferer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
     await expect(inferer(inputArg)).rejects.toThrow(/429/);
+  });
+});
+
+describe('ComprehensionEngine — M1.5.5 Pass 4: dependency map', () => {
+  let engine: ComprehensionEngine;
+
+  beforeEach(async () => {
+    engine = new ComprehensionEngine(fakeScanner, fakeRenderer, fakeInferer, fakeMapper);
+    await engine.initialize({});
+  });
+
+  it('builds the graph after Pass 1 and stores it on the job', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    const graph = await engine.runDependencyMap('doc-1');
+    expect(graph).toEqual(fakeGraph);
+    const job = engine.getJob('doc-1');
+    expect(job?.dependencies).toEqual(fakeGraph);
+    expect(job?.status).toBe('mapping');
+  });
+
+  it('does not require Pass 3 — can run directly after Pass 1', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await expect(engine.runDependencyMap('doc-1')).resolves.toEqual(fakeGraph);
+  });
+
+  it('refuses to run if no job exists', async () => {
+    await expect(engine.runDependencyMap('doc-x')).rejects.toThrow(/No comprehension job/);
+  });
+
+  it('refuses to run if Pass 1 has not produced a scan report', async () => {
+    const failing = new ComprehensionEngine(
+      async () => { throw new Error('boom'); },
+      fakeRenderer,
+      fakeInferer,
+      fakeMapper,
+    );
+    await failing.initialize({});
+    await expect(failing.runScan('doc-y', 'shape-1', 'STEP')).rejects.toThrow();
+    await expect(failing.runDependencyMap('doc-y')).rejects.toThrow(/Pass 1/);
+  });
+
+  it('marks job failed when the mapper throws', async () => {
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      fakeRenderer,
+      fakeInferer,
+      async () => { throw new Error('graph offline'); },
+    );
+    await e.initialize({});
+    await e.runScan('doc-1', 'shape-1', 'STEP');
+    await expect(e.runDependencyMap('doc-1')).rejects.toThrow('graph offline');
+    expect(e.getJob('doc-1')?.status).toBe('failed');
+    expect(e.getJob('doc-1')?.error).toBe('graph offline');
   });
 });

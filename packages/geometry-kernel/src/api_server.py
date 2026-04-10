@@ -374,6 +374,13 @@ def render_multiview(handle: str, width: int = 256, height: int = 256):
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+@app.get("/geometry/{handle}/dependency-graph")
+def dependency_graph(handle: str):
+    try:
+        return kernel.build_dependency_graph(handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
 
 # --- Sketch Operations (Doc 03 §2.1) ---
 

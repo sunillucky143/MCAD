@@ -764,6 +764,99 @@ class GeometryKernel:
             "views": rendered_views,
         }
 
+    # --- Comprehension Pass 4: Dependency Graph (Doc 01 §7.2) ---
+
+    def build_dependency_graph(self, handle: str) -> dict:
+        """Face adjacency graph built by walking edge->face ancestry.
+
+        For each edge, find the faces that share it; emit one undirected
+        adjacency record per pair. When the surface normals at the shared
+        edge are nearly parallel (dot > 0.999), mark the edge as 'tangent'
+        — this is what the risk map uses to detect smoothly-blended
+        features like fillets that cannot be edited independently.
+        Returns a DependencyGraph dict (Doc 01 §7.2 Pass 4).
+        """
+        from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+        from OCP.TopExp import TopExp
+        from OCP.BRep import BRep_Tool
+        from OCP.GeomLProp import GeomLProp_SLProps
+        from OCP.TopAbs import TopAbs_EDGE as _TA_EDGE, TopAbs_FACE as _TA_FACE
+        from OCP.TopoDS import TopoDS
+
+        shape = self._get(handle)
+        faces = self._get_faces_raw(shape)
+
+        def face_index(f) -> int:
+            for i, other in enumerate(faces):
+                if f.IsSame(other):
+                    return i
+            return -1
+
+        edge_to_faces = TopTools_IndexedDataMapOfShapeListOfShape()
+        TopExp.MapShapesAndAncestors_s(shape, _TA_EDGE, _TA_FACE, edge_to_faces)
+
+        def normal_on_face_at_edge(face, edge) -> tuple[float, float, float] | None:
+            """Surface normal on `face` at the midpoint of `edge`.
+
+            Uses the edge's 2D pcurve on the face to find the UV point,
+            which is the only way to compare normals between neighbouring
+            faces at their shared boundary (face-centre UV is wrong for
+            detecting fillet tangency).
+            """
+            try:
+                first, last = BRep_Tool.Range_s(edge, face)
+                curve_2d = BRep_Tool.CurveOnSurface_s(edge, face, first, last)
+                if curve_2d is None:
+                    return None
+                uv = curve_2d.Value((first + last) / 2.0)
+                surf = BRep_Tool.Surface_s(face)
+                props = GeomLProp_SLProps(surf, uv.X(), uv.Y(), 1, 1e-6)
+                if not props.IsNormalDefined():
+                    return None
+                n = props.Normal()
+                if face.Orientation() == 1:  # TopAbs_REVERSED
+                    return (-n.X(), -n.Y(), -n.Z())
+                return (n.X(), n.Y(), n.Z())
+            except Exception:
+                return None
+
+        edges_out: list[dict] = []
+        seen: set[tuple[int, int]] = set()
+
+        for i in range(1, edge_to_faces.Extent() + 1):
+            edge = TopoDS.Edge_s(edge_to_faces.FindKey(i))
+            face_list = edge_to_faces.FindFromIndex(i)
+            if face_list.Size() < 2:
+                continue
+            owning_faces = [TopoDS.Face_s(s) for s in face_list]
+
+            for a_idx in range(len(owning_faces)):
+                for b_idx in range(a_idx + 1, len(owning_faces)):
+                    fa, fb = owning_faces[a_idx], owning_faces[b_idx]
+                    ia, ib = face_index(fa), face_index(fb)
+                    if ia < 0 or ib < 0 or ia == ib:
+                        # Skip seam edges where a face meets itself
+                        continue
+                    lo, hi = (ia, ib) if ia < ib else (ib, ia)
+                    if (lo, hi) in seen:
+                        continue
+                    seen.add((lo, hi))
+
+                    kind = "adjacent"
+                    na = normal_on_face_at_edge(fa, edge)
+                    nb = normal_on_face_at_edge(fb, edge)
+                    if na and nb:
+                        dot = na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2]
+                        if dot > 0.999:
+                            kind = "tangent"
+
+                    edges_out.append({"from": lo, "to": hi, "kind": kind})
+
+        return {
+            "nodes": list(range(len(faces))),
+            "edges": edges_out,
+        }
+
     # --- Internal helpers ---
 
     def _get_faces_raw(self, shape) -> list:

@@ -10,6 +10,7 @@ import type { IModule, ModuleConfig, HealthStatus } from '@mcp-cad/shared-types'
 import type {
   ComprehensionJob,
   ComprehensionStatus,
+  DependencyGraph,
   DesignIntentModel,
   DesignKnowledgeDocument,
   GeometryScanReport,
@@ -32,6 +33,9 @@ export interface IntentInfererInput {
 
 /** Function that calls a vision model to infer semantic design intent. */
 export type IntentInferer = (input: IntentInfererInput) => Promise<DesignIntentModel>;
+
+/** Function that builds a Pass-4 dependency graph for a shape. Injectable for tests. */
+export type DependencyMapper = (shapeHandle: string) => Promise<DependencyGraph>;
 
 const DEFAULT_GEOMETRY_API = 'http://127.0.0.1:9876';
 
@@ -169,6 +173,20 @@ export function createHttpMultiViewRenderer(
   };
 }
 
+/** Default dependency mapper that hits the Python geometry kernel HTTP API. */
+export function createHttpDependencyMapper(
+  baseUrl: string = DEFAULT_GEOMETRY_API,
+): DependencyMapper {
+  return async (shapeHandle: string) => {
+    const res = await fetch(`${baseUrl}/geometry/${shapeHandle}/dependency-graph`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(`Dependency graph failed: ${(err as { detail?: string }).detail}`);
+    }
+    return (await res.json()) as DependencyGraph;
+  };
+}
+
 export class ComprehensionEngine implements IModule {
   readonly id = 'comprehension-engine';
   readonly version = '0.1.0';
@@ -179,15 +197,18 @@ export class ComprehensionEngine implements IModule {
   private scanner: GeometryScanner;
   private multiViewRenderer: MultiViewRenderer;
   private intentInferer: IntentInferer;
+  private dependencyMapper: DependencyMapper;
 
   constructor(
     scanner: GeometryScanner = createHttpGeometryScanner(),
     multiViewRenderer: MultiViewRenderer = createHttpMultiViewRenderer(),
     intentInferer: IntentInferer = createClaudeIntentInferer(),
+    dependencyMapper: DependencyMapper = createHttpDependencyMapper(),
   ) {
     this.scanner = scanner;
     this.multiViewRenderer = multiViewRenderer;
     this.intentInferer = intentInferer;
+    this.dependencyMapper = dependencyMapper;
   }
 
   async initialize(_config: ModuleConfig): Promise<void> {
@@ -333,6 +354,34 @@ export class ComprehensionEngine implements IModule {
       });
       job.intent = intent;
       return intent;
+    } catch (err) {
+      job.status = 'failed';
+      job.error = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
+  }
+
+  /**
+   * Pass 4 — Dependency + risk map (Doc 01 §7.2).
+   *
+   * Deterministic OCCT adjacency traversal; does not require the LLM.
+   * Gated on Pass 1 so we never build a map for an unscanned shape,
+   * but intentionally does NOT require Pass 3 — the graph is purely
+   * geometric and can safely overlap with the Claude call.
+   */
+  async runDependencyMap(documentId: string): Promise<DependencyGraph> {
+    const job = this.jobs.get(documentId);
+    if (!job) {
+      throw new Error(`No comprehension job for document ${documentId} — run Pass 1 first`);
+    }
+    if (!job.scanReport) {
+      throw new Error(`Pass 1 (scan) has not completed for ${documentId}`);
+    }
+    job.status = 'mapping';
+    try {
+      const graph = await this.dependencyMapper(job.shapeHandle);
+      job.dependencies = graph;
+      return graph;
     } catch (err) {
       job.status = 'failed';
       job.error = err instanceof Error ? err.message : String(err);
