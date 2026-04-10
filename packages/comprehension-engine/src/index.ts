@@ -2,8 +2,15 @@ export {
   ComprehensionEngine,
   createHttpGeometryScanner,
   createHttpMultiViewRenderer,
+  createClaudeIntentInferer,
 } from './ComprehensionEngine';
-export type { GeometryScanner, MultiViewRenderer } from './ComprehensionEngine';
+export type {
+  GeometryScanner,
+  MultiViewRenderer,
+  IntentInferer,
+  IntentInfererInput,
+  ClaudeIntentInfererOptions,
+} from './ComprehensionEngine';
 export type {
   BoundingBox,
   GeometryScanReport,

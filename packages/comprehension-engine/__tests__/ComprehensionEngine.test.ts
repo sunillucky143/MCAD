@@ -1,9 +1,15 @@
 import {
   ComprehensionEngine,
+  createClaudeIntentInferer,
   type GeometryScanner,
+  type IntentInferer,
   type MultiViewRenderer,
 } from '../src/ComprehensionEngine';
-import type { GeometryScanReport, MultiViewRender } from '../src/types';
+import type {
+  DesignIntentModel,
+  GeometryScanReport,
+  MultiViewRender,
+} from '../src/types';
 
 const fakeReport: GeometryScanReport = {
   shapeHandle: 'shape-1',
@@ -34,11 +40,22 @@ const fakeMultiView: MultiViewRender = {
 
 const fakeRenderer: MultiViewRenderer = async () => fakeMultiView;
 
+const fakeIntent: DesignIntentModel = {
+  inferredPurpose: 'mounting bracket',
+  inferredFeatures: [
+    { label: 'mounting hole', confidence: 0.92, faceIds: [3, 4] },
+  ],
+  inferredMaterial: 'aluminum',
+  symmetry: 'mirror',
+};
+
+const fakeInferer: IntentInferer = async () => fakeIntent;
+
 describe('ComprehensionEngine — M1.5.1 scaffold', () => {
   let engine: ComprehensionEngine;
 
   beforeEach(async () => {
-    engine = new ComprehensionEngine(fakeScanner, fakeRenderer);
+    engine = new ComprehensionEngine(fakeScanner, fakeRenderer, fakeInferer);
     await engine.initialize({});
   });
 
@@ -77,7 +94,7 @@ describe('ComprehensionEngine — M1.5.2 Pass 1: scan', () => {
   let engine: ComprehensionEngine;
 
   beforeEach(async () => {
-    engine = new ComprehensionEngine(fakeScanner, fakeRenderer);
+    engine = new ComprehensionEngine(fakeScanner, fakeRenderer, fakeInferer);
     await engine.initialize({});
   });
 
@@ -96,6 +113,7 @@ describe('ComprehensionEngine — M1.5.2 Pass 1: scan', () => {
     const failing = new ComprehensionEngine(
       async () => { throw new Error('kernel offline'); },
       fakeRenderer,
+      fakeInferer,
     );
     await failing.initialize({});
     await expect(failing.runScan('doc-2', 'shape-x', 'IGES')).rejects.toThrow(
@@ -110,7 +128,7 @@ describe('ComprehensionEngine — M1.5.2 Pass 1: scan', () => {
     await engine.runScan('doc-1', 'shape-1', 'STEP');
     const second: GeometryScanReport = { ...fakeReport, shapeHandle: 'shape-2', faceCount: 3 };
     const customScanner: GeometryScanner = async () => second;
-    const e2 = new ComprehensionEngine(customScanner, fakeRenderer);
+    const e2 = new ComprehensionEngine(customScanner, fakeRenderer, fakeInferer);
     await e2.initialize({});
     await e2.runScan('doc-1', 'shape-2', 'IGES');
     expect(e2.getJob('doc-1')?.scanReport?.faceCount).toBe(3);
@@ -122,7 +140,7 @@ describe('ComprehensionEngine — M1.5.3 Pass 2: multi-view', () => {
   let engine: ComprehensionEngine;
 
   beforeEach(async () => {
-    engine = new ComprehensionEngine(fakeScanner, fakeRenderer);
+    engine = new ComprehensionEngine(fakeScanner, fakeRenderer, fakeInferer);
     await engine.initialize({});
   });
 
@@ -144,6 +162,7 @@ describe('ComprehensionEngine — M1.5.3 Pass 2: multi-view', () => {
     const failing = new ComprehensionEngine(
       async () => { throw new Error('boom'); },
       fakeRenderer,
+      fakeInferer,
     );
     await failing.initialize({});
     await expect(failing.runScan('doc-y', 'shape-1', 'STEP')).rejects.toThrow();
@@ -151,9 +170,11 @@ describe('ComprehensionEngine — M1.5.3 Pass 2: multi-view', () => {
   });
 
   it('marks job failed if renderer throws', async () => {
-    const e = new ComprehensionEngine(fakeScanner, async () => {
-      throw new Error('render offline');
-    });
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      async () => { throw new Error('render offline'); },
+      fakeInferer,
+    );
     await e.initialize({});
     await e.runScan('doc-1', 'shape-1', 'STEP');
     await expect(e.runMultiView('doc-1')).rejects.toThrow('render offline');
@@ -161,13 +182,136 @@ describe('ComprehensionEngine — M1.5.3 Pass 2: multi-view', () => {
   });
 
   it('rejects renders that do not contain exactly 8 views', async () => {
-    const e = new ComprehensionEngine(fakeScanner, async () => ({
-      shapeHandle: 'shape-1',
-      views: fakeMultiView.views.slice(0, 6),
-    }));
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      async () => ({ shapeHandle: 'shape-1', views: fakeMultiView.views.slice(0, 6) }),
+      fakeInferer,
+    );
     await e.initialize({});
     await e.runScan('doc-1', 'shape-1', 'STEP');
     await expect(e.runMultiView('doc-1')).rejects.toThrow(/Expected 8 views/);
     expect(e.getJob('doc-1')?.status).toBe('failed');
+  });
+});
+
+describe('ComprehensionEngine — M1.5.4 Pass 3: intent', () => {
+  let engine: ComprehensionEngine;
+
+  beforeEach(async () => {
+    engine = new ComprehensionEngine(fakeScanner, fakeRenderer, fakeInferer);
+    await engine.initialize({});
+  });
+
+  it('runs Pass 3 after Passes 1 and 2 and stores intent on the job', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await engine.runMultiView('doc-1');
+    const intent = await engine.runIntent('doc-1', { partNumber: 'BR-001' });
+    expect(intent).toEqual(fakeIntent);
+    expect(engine.getJob('doc-1')?.intent).toEqual(fakeIntent);
+    expect(engine.getJob('doc-1')?.status).toBe('inferring');
+  });
+
+  it('passes scan + multiView + sourceFormat + metadata to the inferer', async () => {
+    let captured: Parameters<IntentInferer>[0] | undefined;
+    const spy: IntentInferer = async (input) => {
+      captured = input;
+      return fakeIntent;
+    };
+    const e = new ComprehensionEngine(fakeScanner, fakeRenderer, spy);
+    await e.initialize({});
+    await e.runScan('doc-1', 'shape-1', 'IGES');
+    await e.runMultiView('doc-1');
+    await e.runIntent('doc-1', { author: 'Sunil' });
+    expect(captured?.scan).toEqual(fakeReport);
+    expect(captured?.multiView).toEqual(fakeMultiView);
+    expect(captured?.sourceFormat).toBe('IGES');
+    expect(captured?.fileMetadata).toEqual({ author: 'Sunil' });
+  });
+
+  it('refuses to run if Pass 2 has not completed', async () => {
+    await engine.runScan('doc-1', 'shape-1', 'STEP');
+    await expect(engine.runIntent('doc-1')).rejects.toThrow(/Pass 2/);
+  });
+
+  it('refuses to run if no job exists', async () => {
+    await expect(engine.runIntent('doc-x')).rejects.toThrow(/No comprehension job/);
+  });
+
+  it('marks job failed when inferer throws', async () => {
+    const e = new ComprehensionEngine(
+      fakeScanner,
+      fakeRenderer,
+      async () => { throw new Error('claude rate limited'); },
+    );
+    await e.initialize({});
+    await e.runScan('doc-1', 'shape-1', 'STEP');
+    await e.runMultiView('doc-1');
+    await expect(e.runIntent('doc-1')).rejects.toThrow('claude rate limited');
+    expect(e.getJob('doc-1')?.status).toBe('failed');
+  });
+});
+
+describe('createClaudeIntentInferer', () => {
+  const inputArg = {
+    scan: fakeReport,
+    multiView: fakeMultiView,
+    sourceFormat: 'STEP',
+  };
+
+  it('throws a clear error when no API key is configured', async () => {
+    const original = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    try {
+      const inferer = createClaudeIntentInferer({ fetchImpl: (async () => new Response()) as typeof fetch });
+      await expect(inferer(inputArg)).rejects.toThrow(/ANTHROPIC_API_KEY/);
+    } finally {
+      if (original !== undefined) process.env.ANTHROPIC_API_KEY = original;
+    }
+  });
+
+  it('posts the 8 images + scan to Anthropic and parses the JSON reply', async () => {
+    let capturedBody: Record<string, unknown> | undefined;
+    const fakeFetch: typeof fetch = (async (_url: unknown, init?: RequestInit) => {
+      capturedBody = JSON.parse(String(init?.body));
+      return new Response(
+        JSON.stringify({
+          content: [{ type: 'text', text: JSON.stringify(fakeIntent) }],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+    const inferer = createClaudeIntentInferer({
+      apiKey: 'sk-test',
+      fetchImpl: fakeFetch,
+    });
+    const result = await inferer(inputArg);
+    expect(result).toEqual(fakeIntent);
+    const messages = capturedBody?.messages as Array<{ content: Array<{ type: string }> }>;
+    const imageBlocks = messages[0].content.filter((c) => c.type === 'image');
+    expect(imageBlocks).toHaveLength(8);
+  });
+
+  it('tolerates stray prose around the JSON reply', async () => {
+    const fakeFetch: typeof fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: 'text',
+              text: `Here you go: ${JSON.stringify(fakeIntent)} — let me know!`,
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch;
+    const inferer = createClaudeIntentInferer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
+    await expect(inferer(inputArg)).resolves.toEqual(fakeIntent);
+  });
+
+  it('surfaces non-200 responses with the body text', async () => {
+    const fakeFetch: typeof fetch = (async () =>
+      new Response('rate_limit_exceeded', { status: 429 })) as unknown as typeof fetch;
+    const inferer = createClaudeIntentInferer({ apiKey: 'sk-test', fetchImpl: fakeFetch });
+    await expect(inferer(inputArg)).rejects.toThrow(/429/);
   });
 });
