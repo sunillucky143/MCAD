@@ -666,6 +666,104 @@ class GeometryKernel:
             "triangleCount": len(triangles),
         }
 
+    # --- Comprehension Pass 2: Multi-view Render (Doc 01 §7.2) ---
+
+    # Eight standard views: (name, elevation_deg, azimuth_deg)
+    _STANDARD_VIEWS = [
+        ("front",  0,   -90),
+        ("back",   0,    90),
+        ("right",  0,     0),
+        ("left",   0,   180),
+        ("top",   90,     0),
+        ("bottom", -90,   0),
+        ("iso1",  35,    45),
+        ("iso2",  35,   135),
+    ]
+
+    def render_multiview(
+        self,
+        handle: str,
+        width: int = 256,
+        height: int = 256,
+        tolerance: float = 0.5,
+    ) -> dict:
+        """Render the shape from 8 standard camera angles for AI vision input.
+
+        Returns a MultiViewRender dict (Doc 01 §7.2 Pass 2) — eight base64
+        PNGs, one per standard view, all at the same resolution. Uses the
+        matplotlib Agg backend so no display server is required.
+        """
+        import base64
+        import io
+        import matplotlib
+        matplotlib.use("Agg", force=True)
+        import matplotlib.pyplot as plt
+        from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+        shape = self._get(handle)
+        BRepMesh_IncrementalMesh(shape, tolerance)
+        cq_shape = cq.Shape(shape)
+        verts, tris = cq_shape.tessellate(tolerance)
+
+        # Build (N, 3, 3) array of triangle vertex coordinates
+        triangles_xyz = [
+            [
+                (verts[i].x, verts[i].y, verts[i].z),
+                (verts[j].x, verts[j].y, verts[j].z),
+                (verts[k].x, verts[k].y, verts[k].z),
+            ]
+            for (i, j, k) in tris
+        ]
+
+        # Single shared bounding cube so all 8 views are at the same scale
+        all_x = [v.x for v in verts]
+        all_y = [v.y for v in verts]
+        all_z = [v.z for v in verts]
+        cx, cy, cz = (min(all_x) + max(all_x)) / 2, (min(all_y) + max(all_y)) / 2, (min(all_z) + max(all_z)) / 2
+        span = max(
+            max(all_x) - min(all_x),
+            max(all_y) - min(all_y),
+            max(all_z) - min(all_z),
+        )
+        half = span / 2 * 1.1 if span > 0 else 1.0
+
+        rendered_views = []
+        dpi = 100
+        figsize = (width / dpi, height / dpi)
+
+        for name, elev, azim in self._STANDARD_VIEWS:
+            fig = plt.figure(figsize=figsize, dpi=dpi)
+            ax = fig.add_subplot(111, projection="3d")
+            ax.set_axis_off()
+            mesh = Poly3DCollection(
+                triangles_xyz,
+                facecolors=(0.7, 0.75, 0.8, 1.0),
+                edgecolors=(0.2, 0.2, 0.25, 1.0),
+                linewidths=0.3,
+            )
+            ax.add_collection3d(mesh)
+            ax.set_xlim(cx - half, cx + half)
+            ax.set_ylim(cy - half, cy + half)
+            ax.set_zlim(cz - half, cz + half)
+            ax.set_box_aspect((1, 1, 1))
+            ax.view_init(elev=elev, azim=azim)
+
+            buf = io.BytesIO()
+            fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0)
+            plt.close(fig)
+            png_bytes = buf.getvalue()
+            rendered_views.append({
+                "name": name,
+                "imageBase64": base64.b64encode(png_bytes).decode("ascii"),
+                "width": width,
+                "height": height,
+            })
+
+        return {
+            "shapeHandle": handle,
+            "views": rendered_views,
+        }
+
     # --- Internal helpers ---
 
     def _get_faces_raw(self, shape) -> list:

@@ -12,10 +12,14 @@ import type {
   ComprehensionStatus,
   DesignKnowledgeDocument,
   GeometryScanReport,
+  MultiViewRender,
 } from './types';
 
 /** Function that fetches a Pass-1 geometry scan for a shape. Injectable for tests. */
 export type GeometryScanner = (shapeHandle: string) => Promise<GeometryScanReport>;
+
+/** Function that renders a Pass-2 multi-view image set for a shape. Injectable for tests. */
+export type MultiViewRenderer = (shapeHandle: string) => Promise<MultiViewRender>;
 
 const DEFAULT_GEOMETRY_API = 'http://127.0.0.1:9876';
 
@@ -33,6 +37,23 @@ export function createHttpGeometryScanner(
   };
 }
 
+/** Default multi-view renderer that hits the Python geometry kernel HTTP API. */
+export function createHttpMultiViewRenderer(
+  baseUrl: string = DEFAULT_GEOMETRY_API,
+  width = 256,
+  height = 256,
+): MultiViewRenderer {
+  return async (shapeHandle: string) => {
+    const url = `${baseUrl}/geometry/${shapeHandle}/multiview?width=${width}&height=${height}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(`Multi-view render failed: ${(err as { detail?: string }).detail}`);
+    }
+    return (await res.json()) as MultiViewRender;
+  };
+}
+
 export class ComprehensionEngine implements IModule {
   readonly id = 'comprehension-engine';
   readonly version = '0.1.0';
@@ -41,9 +62,14 @@ export class ComprehensionEngine implements IModule {
   // documentId -> job
   private jobs = new Map<string, ComprehensionJob>();
   private scanner: GeometryScanner;
+  private multiViewRenderer: MultiViewRenderer;
 
-  constructor(scanner: GeometryScanner = createHttpGeometryScanner()) {
+  constructor(
+    scanner: GeometryScanner = createHttpGeometryScanner(),
+    multiViewRenderer: MultiViewRenderer = createHttpMultiViewRenderer(),
+  ) {
     this.scanner = scanner;
+    this.multiViewRenderer = multiViewRenderer;
   }
 
   async initialize(_config: ModuleConfig): Promise<void> {
@@ -121,6 +147,36 @@ export class ComprehensionEngine implements IModule {
       const report = await this.scanner(shapeHandle);
       job.scanReport = report;
       return report;
+    } catch (err) {
+      job.status = 'failed';
+      job.error = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
+  }
+
+  /**
+   * Pass 2 — Multi-view tessellation render (Doc 01 §7.2).
+   *
+   * Renders 8 standard views to be sent to Claude Vision in Pass 3.
+   * Requires Pass 1 to have completed for this document — the scan
+   * gates the renderer so we never render a job without topology context.
+   */
+  async runMultiView(documentId: string): Promise<MultiViewRender> {
+    const job = this.jobs.get(documentId);
+    if (!job) {
+      throw new Error(`No comprehension job for document ${documentId} — run Pass 1 first`);
+    }
+    if (!job.scanReport) {
+      throw new Error(`Pass 1 (scan) has not completed for ${documentId}`);
+    }
+    job.status = 'rendering';
+    try {
+      const render = await this.multiViewRenderer(job.shapeHandle);
+      if (render.views.length !== 8) {
+        throw new Error(`Expected 8 views, got ${render.views.length}`);
+      }
+      job.multiView = render;
+      return render;
     } catch (err) {
       job.status = 'failed';
       job.error = err instanceof Error ? err.message : String(err);

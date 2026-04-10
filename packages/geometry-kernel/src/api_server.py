@@ -367,6 +367,13 @@ def scan_geometry(handle: str):
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+@app.get("/geometry/{handle}/multiview")
+def render_multiview(handle: str, width: int = 256, height: int = 256):
+    try:
+        return kernel.render_multiview(handle, width=width, height=height)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
 
 # --- Sketch Operations (Doc 03 §2.1) ---
 

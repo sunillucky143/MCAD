@@ -1,5 +1,9 @@
-export { ComprehensionEngine, createHttpGeometryScanner } from './ComprehensionEngine';
-export type { GeometryScanner } from './ComprehensionEngine';
+export {
+  ComprehensionEngine,
+  createHttpGeometryScanner,
+  createHttpMultiViewRenderer,
+} from './ComprehensionEngine';
+export type { GeometryScanner, MultiViewRenderer } from './ComprehensionEngine';
 export type {
   BoundingBox,
   GeometryScanReport,
