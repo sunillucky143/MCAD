@@ -1,0 +1,8 @@
+cadquery-ocp
+cadquery
+pytest
+matplotlib
+fastapi
+uvicorn[standard]
+python-multipart
+ezdxf

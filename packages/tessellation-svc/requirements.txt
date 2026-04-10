@@ -1,0 +1,4 @@
+cadquery-ocp
+cadquery
+numpy
+pytest

@@ -35,7 +35,9 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          pip install cadquery-ocp cadquery pytest
+          pip install -r packages/geometry-kernel/requirements.txt
+          pip install -r packages/constraint-solver/requirements.txt
+          pip install -r packages/tessellation-svc/requirements.txt
 
       - name: Test geometry-kernel
         run: cd packages/geometry-kernel && python -m pytest tests/ -v
