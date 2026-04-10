@@ -9,15 +9,6 @@ import type { MCPToolDefinition } from '@mcp-cad/shared-types';
 
 const GEOMETRY_API = 'http://127.0.0.1:9876';
 
-async function geometryGet(path: string): Promise<unknown> {
-  const res = await fetch(`${GEOMETRY_API}${path}`);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(`Geometry API error: ${(err as { detail?: string }).detail || res.statusText}`);
-  }
-  return res.json();
-}
-
 export function createImportExportTools(): MCPToolDefinition[] {
   return [
     {
