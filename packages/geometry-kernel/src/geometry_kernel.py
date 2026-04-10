@@ -686,6 +686,73 @@ class GeometryKernel:
             explorer.Next()
         return edges
 
+    # --- Comprehension Pass 1: Geometry Scan (Doc 01 §7.2) ---
+
+    def scan_geometry(self, handle: str) -> dict:
+        """Topology census + face-type histogram for the comprehension engine.
+
+        Walks every face/edge/vertex/shell/solid via TopExp_Explorer and
+        classifies each face surface with BRepAdaptor_Surface. Returns a
+        GeometryScanReport-shaped dict (Doc 01 §7.2 Pass 1).
+        """
+        from OCP.TopAbs import TopAbs_VERTEX, TopAbs_SHELL, TopAbs_SOLID
+        from OCP.TopExp import TopExp
+        from OCP.TopTools import TopTools_IndexedMapOfShape
+        shape = self._get(handle)
+
+        def unique_count(kind) -> int:
+            """Count unique sub-shapes (shared edges/vertices counted once)."""
+            m = TopTools_IndexedMapOfShape()
+            TopExp.MapShapes_s(shape, kind, m)
+            return m.Extent()
+
+        face_count = unique_count(TopAbs_FACE)
+        edge_count = unique_count(TopAbs_EDGE)
+        vertex_count = unique_count(TopAbs_VERTEX)
+        shell_count = unique_count(TopAbs_SHELL)
+        solid_count = unique_count(TopAbs_SOLID)
+
+        # Volume + surface area
+        vprops = GProp_GProps()
+        BRepGProp.VolumeProperties_s(shape, vprops)
+        sprops = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(shape, sprops)
+
+        # Bounding box envelope
+        box = Bnd_Box()
+        BRepBndLib.Add_s(shape, box)
+        xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+
+        # Face-type histogram
+        type_map = {
+            GeomAbs_Plane: "plane",
+            GeomAbs_Cylinder: "cylinder",
+            GeomAbs_Cone: "cone",
+            GeomAbs_Sphere: "sphere",
+            GeomAbs_Torus: "torus",
+        }
+        histogram: dict[str, int] = {}
+        for face in self._get_faces_raw(shape):
+            stype = BRepAdaptor_Surface(face).GetType()
+            label = type_map.get(stype, "other")
+            histogram[label] = histogram.get(label, 0) + 1
+
+        return {
+            "shapeHandle": handle,
+            "faceCount": face_count,
+            "edgeCount": edge_count,
+            "vertexCount": vertex_count,
+            "solidCount": solid_count,
+            "shellCount": shell_count,
+            "volume": vprops.Mass(),
+            "surfaceArea": sprops.Mass(),
+            "envelope": {
+                "minX": xmin, "minY": ymin, "minZ": zmin,
+                "maxX": xmax, "maxY": ymax, "maxZ": zmax,
+            },
+            "faceTypes": histogram,
+        }
+
     def shape_count(self) -> int:
         return len(self._shapes)
 

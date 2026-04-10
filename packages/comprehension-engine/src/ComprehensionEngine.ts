@@ -11,7 +11,27 @@ import type {
   ComprehensionJob,
   ComprehensionStatus,
   DesignKnowledgeDocument,
+  GeometryScanReport,
 } from './types';
+
+/** Function that fetches a Pass-1 geometry scan for a shape. Injectable for tests. */
+export type GeometryScanner = (shapeHandle: string) => Promise<GeometryScanReport>;
+
+const DEFAULT_GEOMETRY_API = 'http://127.0.0.1:9876';
+
+/** Default scanner that hits the Python geometry kernel HTTP API. */
+export function createHttpGeometryScanner(
+  baseUrl: string = DEFAULT_GEOMETRY_API,
+): GeometryScanner {
+  return async (shapeHandle: string) => {
+    const res = await fetch(`${baseUrl}/geometry/${shapeHandle}/scan`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(`Geometry scan failed: ${(err as { detail?: string }).detail}`);
+    }
+    return (await res.json()) as GeometryScanReport;
+  };
+}
 
 export class ComprehensionEngine implements IModule {
   readonly id = 'comprehension-engine';
@@ -20,6 +40,11 @@ export class ComprehensionEngine implements IModule {
 
   // documentId -> job
   private jobs = new Map<string, ComprehensionJob>();
+  private scanner: GeometryScanner;
+
+  constructor(scanner: GeometryScanner = createHttpGeometryScanner()) {
+    this.scanner = scanner;
+  }
 
   async initialize(_config: ModuleConfig): Promise<void> {
     this.jobs.clear();
@@ -76,5 +101,30 @@ export class ComprehensionEngine implements IModule {
     };
     this.jobs.set(documentId, job);
     return job;
+  }
+
+  /**
+   * Pass 1 — Geometry scan (Doc 01 §7.2).
+   *
+   * Runs the topology census via the geometry kernel and stores the result
+   * on the job. Caller is responsible for advancing the job through later
+   * passes; on failure the job is marked failed and the error is rethrown.
+   */
+  async runScan(
+    documentId: string,
+    shapeHandle: string,
+    sourceFormat: string,
+  ): Promise<GeometryScanReport> {
+    const job = this.createJob(documentId, shapeHandle, sourceFormat);
+    job.status = 'scanning';
+    try {
+      const report = await this.scanner(shapeHandle);
+      job.scanReport = report;
+      return report;
+    } catch (err) {
+      job.status = 'failed';
+      job.error = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
   }
 }

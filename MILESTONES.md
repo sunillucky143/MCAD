@@ -185,7 +185,7 @@
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
 | M1.5.1 | Create `packages/comprehension-engine` scaffold | `[x]` | Module implements IModule | |
-| M1.5.2 | Implement Pass 1: geometry scan | `[ ]` | Scan produces GeometryScanReport | |
+| M1.5.2 | Implement Pass 1: geometry scan | `[x]` | Scan produces GeometryScanReport | |
 | M1.5.3 | Implement Pass 2: multi-view tessellation | `[ ]` | 8 rendered views as images | |
 | M1.5.4 | Implement Pass 3: design intent (Claude vision) | `[ ]` | Claude generates DesignIntentModel | |
 | M1.5.5 | Implement Pass 4: dependency graph | `[ ]` | OCCT adjacency traversal → DependencyGraph | |

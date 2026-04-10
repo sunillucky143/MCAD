@@ -358,6 +358,15 @@ def get_edges(handle: str):
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
+# --- Comprehension Pass 1: Geometry Scan (Doc 01 §7.2) ---
+
+@app.get("/geometry/{handle}/scan")
+def scan_geometry(handle: str):
+    try:
+        return kernel.scan_geometry(handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
 
 # --- Sketch Operations (Doc 03 §2.1) ---
 
