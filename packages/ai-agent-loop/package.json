@@ -1,0 +1,19 @@
+{
+  "name": "@mcp-cad/ai-agent-loop",
+  "version": "0.1.0",
+  "description": "Claude agent lifecycle: session management, system prompt construction, multi-step tool-call orchestration (Doc 02 §7)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*",
+    "@mcp-cad/event-bus": "*"
+  },
+  "files": ["dist"],
+  "license": "ISC"
+}
