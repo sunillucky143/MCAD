@@ -196,7 +196,7 @@
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
 | M1.6.1 | Create `packages/ai-agent-loop` scaffold | `[x]` | Module implements IModule | |
-| M1.6.2 | Implement system prompt construction (DKD injection) | `[ ]` | Prompt includes tool list + DKD + safety rules | |
+| M1.6.2 | Implement system prompt construction (DKD injection) | `[x]` | Prompt includes tool list + DKD + safety rules | |
 | M1.6.3 | Implement Claude tool-call loop | `[ ]` | Claude calls MCP tools, receives results, loops | |
 | M1.6.4 | Implement AI chat panel in web UI | `[ ]` | User types message → AI responds + calls tools | |
 | M1.6.5 | Register AI agent MCP tools | `[ ]` | agent.chat, agent.get_history | |

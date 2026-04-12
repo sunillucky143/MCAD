@@ -1,5 +1,10 @@
-import { AgentLoop, buildSystemPrompt } from '../src/AgentLoop';
-import type { SystemPromptContext } from '../src/types';
+import {
+  AgentLoop,
+  buildSystemPrompt,
+  extractCriticalZones,
+  formatToolsForClaude,
+} from '../src/AgentLoop';
+import type { SystemPromptContext, ToolDefinitionInput } from '../src/types';
 
 describe('AgentLoop — M1.6.1 scaffold', () => {
   let loop: AgentLoop;
@@ -144,5 +149,88 @@ describe('buildSystemPrompt', () => {
     });
     expect(prompt).toContain('Comprehension has not completed');
     expect(prompt).toContain('No MCP tools');
+  });
+
+  it('injects critical zones from DKD into safety rules', () => {
+    const dkd = {
+      criticalZones: [
+        { id: 'cz1', reason: 'bolt interface', faceIds: [3, 4] },
+        { id: 'cz2', reason: 'load-bearing wall', faceIds: [7] },
+      ],
+    };
+    const prompt = buildSystemPrompt({
+      documentId: 'doc-3',
+      userRole: 'Engineer',
+      availableTools: ['geometry.create_box'],
+      dkdJson: JSON.stringify(dkd),
+    });
+    expect(prompt).toContain('[cz1] bolt interface (faces: 3, 4)');
+    expect(prompt).toContain('[cz2] load-bearing wall (faces: 7)');
+    expect(prompt).toContain('require user confirmation');
+  });
+});
+
+describe('formatToolsForClaude — M1.6.2', () => {
+  it('converts MCPToolDefinition inputSchema to Claude input_schema', () => {
+    const tools: ToolDefinitionInput[] = [
+      {
+        name: 'geometry.create_box',
+        description: 'Create a box',
+        inputSchema: {
+          type: 'object',
+          properties: { width: { type: 'number' } },
+          required: ['width'],
+        },
+      },
+      {
+        name: 'feature.add_extrude',
+        description: 'Extrude a sketch',
+        inputSchema: {
+          type: 'object',
+          properties: { depth: { type: 'number' } },
+        },
+      },
+    ];
+    const claude = formatToolsForClaude(tools);
+    expect(claude).toHaveLength(2);
+    expect(claude[0].name).toBe('geometry.create_box');
+    expect(claude[0].description).toBe('Create a box');
+    expect(claude[0].input_schema).toEqual(tools[0].inputSchema);
+    expect(claude[1].name).toBe('feature.add_extrude');
+    expect(claude[1].input_schema).toEqual(tools[1].inputSchema);
+  });
+
+  it('returns empty array for empty input', () => {
+    expect(formatToolsForClaude([])).toEqual([]);
+  });
+});
+
+describe('extractCriticalZones — M1.6.2', () => {
+  it('extracts zones from valid DKD JSON', () => {
+    const dkd = {
+      criticalZones: [
+        { id: 'cz1', reason: 'mounting hole', faceIds: [3] },
+      ],
+    };
+    const zones = extractCriticalZones(JSON.stringify(dkd));
+    expect(zones).toHaveLength(1);
+    expect(zones[0].id).toBe('cz1');
+    expect(zones[0].faceIds).toEqual([3]);
+  });
+
+  it('returns empty array for null DKD', () => {
+    expect(extractCriticalZones(null)).toEqual([]);
+  });
+
+  it('returns empty array for invalid JSON', () => {
+    expect(extractCriticalZones('not json {')).toEqual([]);
+  });
+
+  it('returns empty array when criticalZones is missing', () => {
+    expect(extractCriticalZones('{"identity":{}}')).toEqual([]);
+  });
+
+  it('returns empty array when criticalZones is not an array', () => {
+    expect(extractCriticalZones('{"criticalZones":"oops"}')).toEqual([]);
   });
 });

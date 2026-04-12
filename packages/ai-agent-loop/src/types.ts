@@ -35,6 +35,13 @@ export interface AgentSession {
   error?: string;
 }
 
+/** Claude API tool definition shape (Anthropic Messages API). */
+export interface ClaudeToolDefinition {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+}
+
 /** Configuration for system prompt construction. */
 export interface SystemPromptContext {
   documentId: string;
@@ -45,6 +52,13 @@ export interface SystemPromptContext {
   dkdJson: string | null;
   /** Recent change history entries. */
   recentChanges?: string[];
+}
+
+/** MCP tool definition shape (matches MCPToolDefinition from shared-types). */
+export interface ToolDefinitionInput {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
 }
 
 /** Options for creating a new agent session. */

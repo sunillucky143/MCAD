@@ -11,13 +11,56 @@ import type { IModule, ModuleConfig, HealthStatus } from '@mcp-cad/shared-types'
 import type {
   AgentMessage,
   AgentSession,
+  ClaudeToolDefinition,
   CreateSessionOptions,
   SystemPromptContext,
+  ToolDefinitionInput,
 } from './types';
 
 let nextId = 1;
 function generateId(): string {
   return `session-${nextId++}`;
+}
+
+/**
+ * Convert MCP tool definitions to the Claude API `tools` parameter shape.
+ *
+ * The Anthropic Messages API expects { name, description, input_schema }
+ * while our MCPToolDefinition uses `inputSchema` (camelCase). This function
+ * bridges the two.
+ */
+export function formatToolsForClaude(
+  tools: ToolDefinitionInput[],
+): ClaudeToolDefinition[] {
+  return tools.map((t) => ({
+    name: t.name,
+    description: t.description,
+    input_schema: t.inputSchema,
+  }));
+}
+
+/** Parsed critical zone from a DKD. */
+export interface CriticalZone {
+  id: string;
+  reason: string;
+  faceIds: number[];
+}
+
+/**
+ * Extract critical zones from a DKD JSON string.
+ *
+ * Returns an empty array if the DKD is null, unparseable, or has no
+ * criticalZones field — this is intentionally lenient so the system
+ * prompt builder never throws.
+ */
+export function extractCriticalZones(dkdJson: string | null): CriticalZone[] {
+  if (!dkdJson) return [];
+  try {
+    const dkd = JSON.parse(dkdJson) as { criticalZones?: CriticalZone[] };
+    return Array.isArray(dkd.criticalZones) ? dkd.criticalZones : [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -59,13 +102,21 @@ export function buildSystemPrompt(ctx: SystemPromptContext): string {
     );
   }
 
-  // 4. Safety rules
-  sections.push(
+  // 4. Safety rules (with critical zone details from DKD)
+  const zones = extractCriticalZones(ctx.dkdJson);
+  let safetyBlock =
     'Safety rules:\n' +
     '- Features flagged as critical zones in the DKD require explicit user confirmation before modification.\n' +
     '- Always use the MCP rollback tool if a tool call produces an unexpected error.\n' +
-    '- Do not exceed rate limits. If rate-limited, wait and inform the user.',
-  );
+    '- Do not exceed rate limits. If rate-limited, wait and inform the user.';
+  if (zones.length > 0) {
+    safetyBlock +=
+      '\n\nCritical zones in this document (require user confirmation before modifying):\n' +
+      zones
+        .map((z) => `  - [${z.id}] ${z.reason} (faces: ${z.faceIds.join(', ')})`)
+        .join('\n');
+  }
+  sections.push(safetyBlock);
 
   // 5. Design context
   if (ctx.recentChanges && ctx.recentChanges.length > 0) {
