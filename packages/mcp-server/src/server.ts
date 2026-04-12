@@ -14,6 +14,7 @@ import { createFeatureTools } from './FeatureTools';
 import { createAssemblyTools } from './AssemblyTools';
 import { createPDMTools } from './PDMTools';
 import { createImportExportTools } from './ImportExportTools';
+import { createComprehensionTools } from './ComprehensionTools';
 
 const PORT = 3001;
 
@@ -58,6 +59,12 @@ async function main() {
   // Register import/export tools (Doc 02 §2.2, Doc 03 §2.4)
   const importExportTools = createImportExportTools();
   for (const tool of importExportTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register comprehension tools (Doc 01 §7.2, Doc 03)
+  const comprehensionTools = createComprehensionTools();
+  for (const tool of comprehensionTools) {
     mcpServer.registerTool(tool);
   }
 

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@mcp-cad/assembly-engine": "*",
+    "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",
     "@mcp-cad/event-bus": "*",
     "@mcp-cad/shared-types": "*",
