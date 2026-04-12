@@ -12,6 +12,7 @@
     "serve": "node dist/server.js"
   },
   "dependencies": {
+    "@mcp-cad/ai-agent-loop": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",
