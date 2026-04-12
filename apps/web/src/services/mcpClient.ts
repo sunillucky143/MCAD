@@ -200,6 +200,46 @@ export async function loftMesh(
   return { shapeHandle: shape.shapeHandle, mesh };
 }
 
+/**
+ * Send a message to the AI agent endpoint.
+ * Returns the agent's response including any tool calls made.
+ */
+export interface AgentChatResponse {
+  text: string;
+  toolCallRounds: number;
+  toolCalls: Array<{
+    id: string;
+    name: string;
+    input: Record<string, unknown>;
+    result: unknown;
+  }>;
+  stopReason: string;
+}
+
+export async function sendAgentChat(
+  message: string,
+  documentId: string = 'default',
+): Promise<AgentChatResponse> {
+  const res = await fetch(`${MCP_BASE}/mcp/tools/call`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      tool: 'agent.chat',
+      input: { message, documentId },
+      callerType: 'human',
+      callerRole: 'Engineer',
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error((err as { error?: string }).error || `Agent chat failed: ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.result as AgentChatResponse;
+}
+
 const GEOMETRY_API = 'http://127.0.0.1:9876';
 
 /**
