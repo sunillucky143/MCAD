@@ -204,7 +204,7 @@
 ### M1.7 - Drawing Engine
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M1.7.1 | Create `packages/drawing-engine` scaffold | `[ ]` | Module implements IModule | |
+| M1.7.1 | Create `packages/drawing-engine` scaffold | `[x]` | Module implements IModule | |
 | M1.7.2 | Implement 2D view projection (front, top, right, iso) | `[ ]` | 3D shape → 2D line drawing | |
 | M1.7.3 | Implement dimension annotations | `[ ]` | Add linear, angular, radius dimensions | |
 | M1.7.4 | Implement drawing sheet layout | `[ ]` | Title block, border, scale | |
