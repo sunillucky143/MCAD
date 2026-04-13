@@ -944,6 +944,108 @@ class GeometryKernel:
             "faceTypes": histogram,
         }
 
+    # --- 2D View Projection (Doc 01 §4, M1.7.2) ---
+
+    # Direction vectors for standard orthographic views.
+    # Each entry: (eye_direction, x_direction_in_view)
+    # gp_Ax2(origin, eye_dir, x_dir): eye_dir is the Z-axis (viewing direction),
+    # x_dir is the X-axis (right in the 2D view). Y-axis = eye cross x.
+    _VIEW_DIRECTIONS = {
+        "front":  ((0, -1, 0),  (1, 0, 0)),   # right=X, up=Z
+        "back":   ((0, 1, 0),   (-1, 0, 0)),   # right=-X, up=Z
+        "left":   ((-1, 0, 0),  (0, 1, 0)),    # right=Y, up=Z
+        "right":  ((1, 0, 0),   (0, -1, 0)),   # right=-Y, up=Z
+        "top":    ((0, 0, 1),   (1, 0, 0)),    # right=X, up=-Y
+        "bottom": ((0, 0, -1),  (1, 0, 0)),    # right=X, up=Y
+        "iso":    ((1, -1, 1),  (-1, -1, 0)),  # isometric
+    }
+
+    def project_2d(self, handle: str, direction: str = "front", scale: float = 1.0) -> dict:
+        """
+        Project a 3D shape to 2D lines using OCCT Hidden Line Removal.
+
+        Returns { lines: [{start, end, lineType}...], bounds: {width, height} }.
+        The lineType is 'visible' or 'hidden'.
+        """
+        from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
+        from OCP.HLRAlgo import HLRAlgo_Projector
+        from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+
+        shape = self._get(handle)
+        if direction not in self._VIEW_DIRECTIONS:
+            raise ValueError(
+                f"Unknown direction '{direction}', "
+                f"must be one of {list(self._VIEW_DIRECTIONS.keys())}"
+            )
+
+        eye_vec, up_vec = self._VIEW_DIRECTIONS[direction]
+        # Normalize the eye direction for iso view
+        dx, dy, dz = eye_vec
+        length = (dx**2 + dy**2 + dz**2) ** 0.5
+        eye_dir = gp_Dir(dx / length, dy / length, dz / length)
+        up_dir = gp_Dir(*up_vec)
+
+        ax = gp_Ax2(gp_Pnt(0, 0, 0), eye_dir, up_dir)
+        proj = HLRAlgo_Projector(ax)
+
+        hlr = HLRBRep_Algo()
+        hlr.Add(shape)
+        hlr.Projector(proj)
+        hlr.Update()
+        hlr.Hide()
+
+        to_shape = HLRBRep_HLRToShape(hlr)
+        visible_compound = to_shape.VCompound()
+        hidden_compound = to_shape.HCompound()
+
+        lines = []
+        min_x, min_y = float("inf"), float("inf")
+        max_x, max_y = float("-inf"), float("-inf")
+
+        from OCP.TopoDS import TopoDS
+
+        def extract_edges(compound, line_type):
+            nonlocal min_x, min_y, max_x, max_y
+            if compound.IsNull():
+                return
+            exp = TopExp_Explorer(compound, TopAbs_EDGE)
+            while exp.More():
+                edge = TopoDS.Edge_s(exp.Current())
+                try:
+                    ac = BRepAdaptor_Curve(edge)
+                    first = ac.FirstParameter()
+                    last = ac.LastParameter()
+                    p1 = ac.Value(first)
+                    p2 = ac.Value(last)
+                    x1, y1 = round(p1.X() * scale, 4), round(p1.Y() * scale, 4)
+                    x2, y2 = round(p2.X() * scale, 4), round(p2.Y() * scale, 4)
+                    lines.append({
+                        "start": {"x": x1, "y": y1},
+                        "end": {"x": x2, "y": y2},
+                        "lineType": line_type,
+                    })
+                    min_x = min(min_x, x1, x2)
+                    min_y = min(min_y, y1, y2)
+                    max_x = max(max_x, x1, x2)
+                    max_y = max(max_y, y1, y2)
+                except Exception:
+                    pass
+                exp.Next()
+
+        extract_edges(visible_compound, "visible")
+        extract_edges(hidden_compound, "hidden")
+
+        width = max_x - min_x if lines else 0
+        height = max_y - min_y if lines else 0
+
+        return {
+            "lines": lines,
+            "bounds": {
+                "width": round(width, 4),
+                "height": round(height, 4),
+            },
+        }
+
     def shape_count(self) -> int:
         return len(self._shapes)
 

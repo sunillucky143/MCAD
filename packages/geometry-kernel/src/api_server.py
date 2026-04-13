@@ -627,6 +627,14 @@ def export_dxf(handle: str):
         raise HTTPException(status_code=500, detail=f"DXF export failed: {str(e)}")
 
 
+# --- 2D View Projection (M1.7.2) ---
+
+@app.get("/geometry/{handle}/project-2d")
+def project_2d(handle: str, direction: str = "front", scale: float = 1.0):
+    """Project a 3D shape to 2D lines via OCCT Hidden Line Removal."""
+    return kernel.project_2d(handle, direction, scale)
+
+
 # --- Lifecycle ---
 
 @app.delete("/geometry/{handle}")
