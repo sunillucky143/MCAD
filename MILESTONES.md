@@ -206,9 +206,9 @@
 |----|------|--------|---------------|--------|
 | M1.7.1 | Create `packages/drawing-engine` scaffold | `[x]` | Module implements IModule | |
 | M1.7.2 | Implement 2D view projection (front, top, right, iso) | `[x]` | 9 tests: box/cylinder projections, bounds, scale, iso, errors ✓ | |
-| M1.7.3 | Implement dimension annotations | `[ ]` | Add linear, angular, radius dimensions | |
-| M1.7.4 | Implement drawing sheet layout | `[ ]` | Title block, border, scale | |
-| M1.7.5 | Register drawing MCP tools | `[ ]` | drawing.create_view, add_dimension | |
+| M1.7.3 | Implement dimension annotations | `[x]` | 4 types (linear/angular/radius/diameter), formatting ✓ | |
+| M1.7.4 | Implement drawing sheet layout | `[x]` | 7 sheet sizes, title block, view positioning + scale ✓ | |
+| M1.7.5 | Register drawing MCP tools | `[x]` | 5 tools: create_sheet, create_view, add_dimension, get_sheet, list_sheets ✓ | |
 
 ### M1.8 - Windows Application
 | ID | Task | Status | Test Criteria | Commit |

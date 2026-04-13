@@ -5,5 +5,6 @@ export { createGeometryTools } from './GeometryTools';
 export { createSketchTools } from './SketchTools';
 export { createComprehensionTools } from './ComprehensionTools';
 export { createAgentTools } from './AgentTools';
+export { createDrawingTools } from './DrawingTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';
