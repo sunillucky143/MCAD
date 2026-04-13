@@ -17,6 +17,7 @@ import { createImportExportTools } from './ImportExportTools';
 import { createComprehensionTools } from './ComprehensionTools';
 import { createAgentTools } from './AgentTools';
 import { createDrawingTools } from './DrawingTools';
+import { createSheetMetalTools } from './SheetMetalTools';
 
 const PORT = 3001;
 
@@ -73,6 +74,12 @@ async function main() {
   // Register drawing tools (Doc 01 §4, M1.7.5)
   const drawingTools = createDrawingTools();
   for (const tool of drawingTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register sheet metal tools (Doc 02 §8.1, M2.1.8)
+  const sheetMetalTools = createSheetMetalTools();
+  for (const tool of sheetMetalTools) {
     mcpServer.registerTool(tool);
   }
 

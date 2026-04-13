@@ -234,7 +234,7 @@
 | M2.1.5 | Implement hem (folded edge) | `[x]` | Closed/open/teardrop hem types, volume increases ✓ | |
 | M2.1.6 | Implement flat pattern (unfold) | `[x]` | Bend lines + BD math verified, no-bend case correct ✓ | |
 | M2.1.7 | Implement sheet metal cut (punch/notch) | `[x]` | Cut reduces volume, unknown handle raises ✓ | |
-| M2.1.8 | Register sheet metal MCP tools | `[ ]` | sheetmetal.base_flange, bend, edge_flange, hem, unfold, cut | |
+| M2.1.8 | Register sheet metal MCP tools | `[x]` | 6 tools: base_flange, bend, edge_flange, hem, unfold, cut ✓ | |
 
 ### M2.2 - Weldments Workbench
 | ID | Task | Status | Test Criteria | Commit |
