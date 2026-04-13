@@ -7,5 +7,6 @@ export { createComprehensionTools } from './ComprehensionTools';
 export { createAgentTools } from './AgentTools';
 export { createDrawingTools } from './DrawingTools';
 export { createSheetMetalTools } from './SheetMetalTools';
+export { createWeldmentTools } from './WeldmentTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';

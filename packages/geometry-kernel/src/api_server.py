@@ -743,6 +743,52 @@ def sm_cut(req: SMCutRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# --- Weldment Operations (M2.2) ---
+
+class WeldSweepRequest(BaseModel):
+    profileType: str
+    width: float
+    height: float
+    thickness: float
+    startX: float = 0
+    startY: float = 0
+    startZ: float = 0
+    endX: float = 0
+    endY: float = 0
+    endZ: float = 0
+
+class WeldTrimRequest(BaseModel):
+    memberHandle: str
+    againstHandle: str
+    trimType: str = "miter"
+
+@app.post("/weldment/sweep-profile", response_model=ShapeResponse)
+def weld_sweep_profile(req: WeldSweepRequest):
+    try:
+        handle = kernel.weld_sweep_profile(
+            req.profileType, req.width, req.height, req.thickness,
+            (req.startX, req.startY, req.startZ),
+            (req.endX, req.endY, req.endZ),
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/weldment/trim", response_model=ShapeResponse)
+def weld_trim(req: WeldTrimRequest):
+    try:
+        handle = kernel.weld_trim_member(
+            req.memberHandle, req.againstHandle, req.trimType,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # --- Lifecycle ---
 
 @app.delete("/geometry/{handle}")

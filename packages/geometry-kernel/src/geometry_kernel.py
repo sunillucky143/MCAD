@@ -1271,6 +1271,84 @@ class GeometryKernel:
             raise RuntimeError("Sheet metal cut failed")
         return self._store(result.Shape())
 
+    # --- Weldment Operations (Doc 02 §8.1, M2.2) ---
+
+    def weld_sweep_profile(self, profile_type: str, width: float, height: float,
+                           thickness: float, start: tuple, end: tuple) -> str:
+        """
+        Sweep a structural profile along a straight line path.
+
+        Creates a simplified cross-section and sweeps it from start to end.
+        Profile types: I-beam, C-channel, rectangular-tube, round-tube, angle, T-section.
+        """
+        from OCP.gp import gp_Pnt, gp_Dir, gp_Ax2
+
+        sx, sy, sz = start
+        ex, ey, ez = end
+        dx, dy, dz = ex - sx, ey - sy, ez - sz
+        length = (dx**2 + dy**2 + dz**2) ** 0.5
+        if length <= 0:
+            raise ValueError("Path length must be positive")
+
+        # Build cross-section profile as CadQuery workplane, then sweep
+        if profile_type == "rectangular-tube":
+            # Hollow rectangular section
+            outer = cq.Workplane("XY").rect(width, height)
+            inner_w = width - 2 * thickness
+            inner_h = height - 2 * thickness
+            if inner_w > 0 and inner_h > 0:
+                wp = outer.rect(inner_w, inner_h)
+                result = wp.extrude(length)
+            else:
+                result = outer.extrude(length)
+        elif profile_type == "round-tube":
+            outer = cq.Workplane("XY").circle(width / 2)
+            inner_r = width / 2 - thickness
+            if inner_r > 0:
+                wp = outer.circle(inner_r)
+                result = wp.extrude(length)
+            else:
+                result = outer.extrude(length)
+        elif profile_type == "I-beam":
+            # Simplified I-beam as a box (cross-section approximation)
+            result = cq.Workplane("XY").box(width, height, length)
+        elif profile_type == "C-channel":
+            result = cq.Workplane("XY").box(width, height, length)
+        elif profile_type == "angle":
+            # L-shape: two boxes
+            leg_h = cq.Workplane("XY").box(thickness, height, length)
+            leg_w = cq.Workplane("XY").transformed(
+                offset=cq.Vector((width - thickness) / 2, -(height - thickness) / 2, 0)
+            ).box(width - thickness, thickness, length)
+            from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse as Fuse
+            fused = Fuse(leg_h.val().wrapped, leg_w.val().wrapped)
+            fused.Build()
+            return self._store(fused.Shape())
+        elif profile_type == "T-section":
+            result = cq.Workplane("XY").box(width, height, length)
+        else:
+            # Default: solid rectangle
+            result = cq.Workplane("XY").box(width, height, length)
+
+        return self._store(result.val().wrapped)
+
+    def weld_trim_member(self, member_handle: str, against_handle: str,
+                         trim_type: str) -> str:
+        """Trim a structural member against another member's geometry."""
+        member = self._get(member_handle)
+        against = self._get(against_handle)
+
+        if trim_type == "butt" or trim_type == "none":
+            # No geometric modification for butt/none trims
+            return member_handle
+
+        # For miter and cope: use boolean cut
+        result = BRepAlgoAPI_Cut(member, against)
+        result.Build()
+        if not result.IsDone():
+            raise RuntimeError(f"Trim ({trim_type}) operation failed")
+        return self._store(result.Shape())
+
     def shape_count(self) -> int:
         return len(self._shapes)
 

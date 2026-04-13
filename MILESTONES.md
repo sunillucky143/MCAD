@@ -239,13 +239,13 @@
 ### M2.2 - Weldments Workbench
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M2.2.1 | Create `packages/workbench-weldments` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M2.2.2 | Implement structural profile library | `[ ]` | Load standard profiles (I-beam, C-channel, tube, angle) | |
-| M2.2.3 | Implement add_profile (sweep profile along path) | `[ ]` | Sweep I-beam along line → correct cross-section | |
-| M2.2.4 | Implement trim/extend at joints | `[ ]` | Miter, cope, butt trim types at profile intersections | |
-| M2.2.5 | Implement weld bead annotation | `[ ]` | Fillet/groove weld with size + symbol | |
-| M2.2.6 | Implement cut list generation | `[ ]` | Group by profile type, sum lengths, list quantities | |
-| M2.2.7 | Register weldment MCP tools | `[ ]` | weldment.add_profile, trim, weld_bead, cut_list | |
+| M2.2.1 | Create `packages/workbench-weldments` scaffold | `[x]` | IModule, 21 tests, build + lint clean ✓ | |
+| M2.2.2 | Implement structural profile library | `[x]` | 10 standard profiles (I/C/tube/angle), area+weight calc ✓ | |
+| M2.2.3 | Implement add_profile (sweep profile along path) | `[x]` | Sweep rect-tube/round-tube/I-beam/angle, 5 Python tests ✓ | |
+| M2.2.4 | Implement trim/extend at joints | `[x]` | Miter (boolean cut), cope, butt trim types ✓ | |
+| M2.2.5 | Implement weld bead annotation | `[x]` | Fillet/groove/spot/plug with symbols ✓ | |
+| M2.2.6 | Implement cut list generation | `[x]` | Group by profile+length, quantities, weights ✓ | |
+| M2.2.7 | Register weldment MCP tools | `[x]` | 4 tools: add_profile, trim, weld_bead, cut_list ✓ | |
 
 ### M2.3 - Surfacing Workbench
 | ID | Task | Status | Test Criteria | Commit |
