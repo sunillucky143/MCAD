@@ -2,9 +2,9 @@
 # MCP-CAD Platform - Milestone Tracker
 
 > **Single Source of Truth** for build progress  
-> Last Updated: 2026-04-09  
-> Current Phase: **Phase 1 - Core CAD**  
-> Total Tests: **106** (58 TypeScript + 48 Python)
+> Last Updated: 2026-04-13  
+> Current Phase: **Phase 2 - Domain Workbenches**  
+> Total Tests: **106+** (58 TypeScript + 48+ Python)
 
 ---
 
@@ -210,13 +210,81 @@
 | M1.7.4 | Implement drawing sheet layout | `[x]` | 7 sheet sizes, title block, view positioning + scale ✓ | |
 | M1.7.5 | Register drawing MCP tools | `[x]` | 5 tools: create_sheet, create_view, add_dimension, get_sheet, list_sheets ✓ | |
 
-### M1.8 - Windows Application
+### M1.8 - Windows Application *(Deferred to end of project)*
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
 | M1.8.1 | Create `apps/windows` scaffold (WinUI 3) | `[ ]` | App launches with shell layout | |
 | M1.8.2 | Implement Direct3D 12 viewport renderer | `[ ]` | Renders mesh from tessellation data | |
 | M1.8.3 | Implement WebView2 bridge for shared UI | `[ ]` | Ribbon, feature tree, properties via web components | |
 | M1.8.4 | Implement local geometry kernel (embedded Python) | `[ ]` | Offline OCCT operations without server | |
+
+---
+
+## Phase 2 - Domain Workbenches (Target: Months 7-9)
+
+**Goal**: Industry-specific toolsets + PDM workflows
+
+### M2.1 - Sheet Metal Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.1.1 | Create `packages/workbench-sheet-metal` scaffold | `[x]` | IModule, 21 tests, build + lint clean ✓ | |
+| M2.1.2 | Implement base flange (flat sheet from sketch) | `[ ]` | Sketch → flat sheet with thickness, volume correct | |
+| M2.1.3 | Implement bend operation | `[ ]` | Bend along line with radius + angle, K-factor applied | |
+| M2.1.4 | Implement edge flange | `[ ]` | Add flange to existing edge with angle + length | |
+| M2.1.5 | Implement hem (folded edge) | `[ ]` | Closed/open/tear-drop hem types | |
+| M2.1.6 | Implement flat pattern (unfold) | `[ ]` | Unfold bent part → flat with bend lines, BA/BD correct | |
+| M2.1.7 | Implement sheet metal cut (punch/notch) | `[ ]` | Cut through sheet with sketch profile | |
+| M2.1.8 | Register sheet metal MCP tools | `[ ]` | sheetmetal.base_flange, bend, edge_flange, hem, unfold, cut | |
+
+### M2.2 - Weldments Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.2.1 | Create `packages/workbench-weldments` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M2.2.2 | Implement structural profile library | `[ ]` | Load standard profiles (I-beam, C-channel, tube, angle) | |
+| M2.2.3 | Implement add_profile (sweep profile along path) | `[ ]` | Sweep I-beam along line → correct cross-section | |
+| M2.2.4 | Implement trim/extend at joints | `[ ]` | Miter, cope, butt trim types at profile intersections | |
+| M2.2.5 | Implement weld bead annotation | `[ ]` | Fillet/groove weld with size + symbol | |
+| M2.2.6 | Implement cut list generation | `[ ]` | Group by profile type, sum lengths, list quantities | |
+| M2.2.7 | Register weldment MCP tools | `[ ]` | weldment.add_profile, trim, weld_bead, cut_list | |
+
+### M2.3 - Surfacing Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.3.1 | Create `packages/workbench-surfacing` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M2.3.2 | Implement boundary surface | `[ ]` | Create surface from 3-4 edge curves | |
+| M2.3.3 | Implement freeform surface (NURBS edit) | `[ ]` | Create + edit NURBS surface with control points | |
+| M2.3.4 | Implement surface thicken (to solid) | `[ ]` | Surface → solid with uniform thickness | |
+| M2.3.5 | Implement surface trim/split | `[ ]` | Trim surface with curve or another surface | |
+| M2.3.6 | Implement surface flatten (approximate) | `[ ]` | Flatten developable surface to 2D pattern | |
+| M2.3.7 | Register surfacing MCP tools | `[ ]` | surface.boundary, freeform, thicken, trim, flatten | |
+
+### M2.4 - BOM Service
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.4.1 | Create `packages/bom-service` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M2.4.2 | Implement multi-level BOM tree | `[ ]` | Assembly → hierarchical BOM with quantities at each level | |
+| M2.4.3 | Implement part numbering scheme | `[ ]` | Auto-assign part numbers with configurable format | |
+| M2.4.4 | Implement BOM comparison (diff two revisions) | `[ ]` | Detect added/removed/quantity-changed items between BOMs | |
+| M2.4.5 | Implement BOM export (CSV, JSON, Excel-compatible) | `[ ]` | Export BOM in multiple formats with correct data | |
+| M2.4.6 | Register BOM MCP tools | `[ ]` | bom.generate, bom.compare, bom.export, bom.set_part_number | |
+
+### M2.5 - ECO Workflow
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.5.1 | Create `packages/eco-workflow` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M2.5.2 | Implement ECO creation + lifecycle states | `[ ]` | Draft → InReview → Approved → Released → Closed | |
+| M2.5.3 | Implement approval routing | `[ ]` | Route ECO to reviewers, track approve/reject per reviewer | |
+| M2.5.4 | Implement revision gating | `[ ]` | Block PDM release unless linked ECO is approved | |
+| M2.5.5 | Implement ECO impact analysis | `[ ]` | List all documents/assemblies affected by change | |
+| M2.5.6 | Register ECO MCP tools | `[ ]` | eco.create, eco.submit, eco.approve, eco.reject, eco.impact | |
+
+### M2.6 - macOS Application *(Deferred to end of project)*
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M2.6.1 | Create `apps/macos` scaffold (SwiftUI) | `[ ]` | App launches with shell layout | |
+| M2.6.2 | Implement Metal viewport renderer | `[ ]` | Renders mesh from tessellation data | |
+| M2.6.3 | Implement WKWebView bridge for shared UI | `[ ]` | Ribbon, feature tree, properties via web components | |
+| M2.6.4 | Implement offline mode (local OCCT + SQLite) | `[ ]` | Offline geometry operations without server | |
 
 ---
 
@@ -262,11 +330,11 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: M1.1.1 — Implement revolve(sketch, axis, angle)
+**Next Milestone**: M2.1.1 — Create Sheet Metal workbench scaffold
 
 **Blockers**: None
 
-**Notes**: Phase 0 COMPLETE (4/4 integration milestones). Phase 1 detailed with 45 milestones across 8 sections. Starting with M1.1 (Full Feature Set) — extending geometry kernel with revolve, sweep, loft, pattern, mirror, hole wizard. 15 MCP tools, 106 tests passing.
+**Notes**: Phase 0 COMPLETE. Phase 1 COMPLETE (M1.8 Windows app deferred to end of project). Starting Phase 2 — Domain Workbenches. Sheet Metal first, then Weldments, Surfacing, BOM Service, ECO Workflow. macOS app also deferred.
 
 ---
 
