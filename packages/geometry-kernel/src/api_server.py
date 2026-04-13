@@ -635,6 +635,114 @@ def project_2d(handle: str, direction: str = "front", scale: float = 1.0):
     return kernel.project_2d(handle, direction, scale)
 
 
+# --- Sheet Metal Operations (M2.1) ---
+
+class SMBaseFlangeRequest(BaseModel):
+    width: float
+    length: float
+    thickness: float
+
+class SMBendRequest(BaseModel):
+    shapeHandle: str
+    position: float
+    angle: float
+    radius: float
+    kFactor: float
+    direction: str = "up"
+
+class SMEdgeFlangeRequest(BaseModel):
+    shapeHandle: str
+    edgeIndex: int
+    length: float
+    angle: float = 90
+    bendRadius: float = 1.0
+    thickness: float = 1.0
+
+class SMHemRequest(BaseModel):
+    shapeHandle: str
+    edgeIndex: int
+    hemType: str = "closed"
+    length: float = 4.0
+    gap: float = 0.0
+    thickness: float = 1.0
+
+class SMUnfoldRequest(BaseModel):
+    shapeHandle: str
+    bends: list[dict]
+    thickness: float
+    kFactor: float
+
+class SMCutRequest(BaseModel):
+    shapeHandle: str
+    cutHandle: str
+
+@app.post("/sheetmetal/base-flange", response_model=ShapeResponse)
+def sm_base_flange(req: SMBaseFlangeRequest):
+    try:
+        handle = kernel.sm_base_flange(req.width, req.length, req.thickness)
+        return ShapeResponse(shapeHandle=handle)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/sheetmetal/bend", response_model=ShapeResponse)
+def sm_bend(req: SMBendRequest):
+    try:
+        handle = kernel.sm_bend(
+            req.shapeHandle, req.position, req.angle,
+            req.radius, req.kFactor, req.direction,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/sheetmetal/edge-flange", response_model=ShapeResponse)
+def sm_edge_flange(req: SMEdgeFlangeRequest):
+    try:
+        handle = kernel.sm_edge_flange(
+            req.shapeHandle, req.edgeIndex, req.length,
+            req.angle, req.bendRadius, req.thickness,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/sheetmetal/hem", response_model=ShapeResponse)
+def sm_hem(req: SMHemRequest):
+    try:
+        handle = kernel.sm_hem(
+            req.shapeHandle, req.edgeIndex, req.hemType,
+            req.length, req.gap, req.thickness,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/sheetmetal/unfold")
+def sm_unfold(req: SMUnfoldRequest):
+    try:
+        return kernel.sm_unfold(
+            req.shapeHandle, req.bends, req.thickness, req.kFactor,
+        )
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@app.post("/sheetmetal/cut", response_model=ShapeResponse)
+def sm_cut(req: SMCutRequest):
+    try:
+        handle = kernel.sm_cut(req.shapeHandle, req.cutHandle)
+        return ShapeResponse(shapeHandle=handle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # --- Lifecycle ---
 
 @app.delete("/geometry/{handle}")

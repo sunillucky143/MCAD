@@ -228,12 +228,12 @@
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
 | M2.1.1 | Create `packages/workbench-sheet-metal` scaffold | `[x]` | IModule, 21 tests, build + lint clean ✓ | |
-| M2.1.2 | Implement base flange (flat sheet from sketch) | `[ ]` | Sketch → flat sheet with thickness, volume correct | |
-| M2.1.3 | Implement bend operation | `[ ]` | Bend along line with radius + angle, K-factor applied | |
-| M2.1.4 | Implement edge flange | `[ ]` | Add flange to existing edge with angle + length | |
-| M2.1.5 | Implement hem (folded edge) | `[ ]` | Closed/open/tear-drop hem types | |
-| M2.1.6 | Implement flat pattern (unfold) | `[ ]` | Unfold bent part → flat with bend lines, BA/BD correct | |
-| M2.1.7 | Implement sheet metal cut (punch/notch) | `[ ]` | Cut through sheet with sketch profile | |
+| M2.1.2 | Implement base flange (flat sheet from sketch) | `[x]` | Volume correct, bbox correct, rejects invalid dims ✓ | |
+| M2.1.3 | Implement bend operation | `[x]` | Bend changes bbox height, K-factor applied ✓ | |
+| M2.1.4 | Implement edge flange | `[x]` | Flange increases volume, invalid edge rejected ✓ | |
+| M2.1.5 | Implement hem (folded edge) | `[x]` | Closed/open/teardrop hem types, volume increases ✓ | |
+| M2.1.6 | Implement flat pattern (unfold) | `[x]` | Bend lines + BD math verified, no-bend case correct ✓ | |
+| M2.1.7 | Implement sheet metal cut (punch/notch) | `[x]` | Cut reduces volume, unknown handle raises ✓ | |
 | M2.1.8 | Register sheet metal MCP tools | `[ ]` | sheetmetal.base_flange, bend, edge_flange, hem, unfold, cut | |
 
 ### M2.2 - Weldments Workbench

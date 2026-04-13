@@ -1046,6 +1046,231 @@ class GeometryKernel:
             },
         }
 
+    # --- Sheet Metal Operations (Doc 02 §8.1) ---
+
+    def sm_base_flange(self, width: float, length: float, thickness: float) -> str:
+        """Create a flat sheet (base flange) — a box centered on XY plane."""
+        if width <= 0 or length <= 0 or thickness <= 0:
+            raise ValueError("Width, length, and thickness must be positive")
+        result = cq.Workplane("XY").box(width, length, thickness)
+        return self._store(result.val().wrapped)
+
+    def sm_bend(self, handle: str, position: float, angle: float,
+                radius: float, k_factor: float, direction: str) -> str:
+        """
+        Bend a sheet metal part along a line parallel to Y at the given X position.
+
+        Cuts the sheet into two halves, then rotates the right half around
+        a bend axis at the cut line, adding a cylindrical bend zone.
+        """
+        from OCP.gp import gp_Pnt, gp_Dir, gp_Ax1
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+        from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+
+        shape = self._get(handle)
+        bbox = Bnd_Box()
+        BRepBndLib.Add_s(shape, bbox)
+        xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
+
+        # Bend allowance
+        ba = (math.pi / 180) * angle * (radius + k_factor * (zmax - zmin))
+
+        # Create the bent geometry using CadQuery:
+        # Left part stays flat, right part rotated around bend line
+        w_left = position - xmin
+        w_right = xmax - position
+        t = zmax - zmin
+        l = ymax - ymin
+
+        # Left flat section
+        left = cq.Workplane("XY").transformed(
+            offset=cq.Vector((xmin + position) / 2, (ymin + ymax) / 2, (zmin + zmax) / 2)
+        ).box(w_left, l, t)
+
+        # Right section positioned after bend
+        angle_rad = math.radians(angle)
+        sign = 1 if direction == "up" else -1
+
+        # Offset from bend line: radius defines the arc center
+        dx = radius * math.sin(angle_rad)
+        dz = sign * radius * (1 - math.cos(angle_rad))
+
+        # Right section center relative to bend line
+        rx = position + dx + (w_right / 2) * math.cos(angle_rad)
+        rz = (zmin + zmax) / 2 + dz + sign * (w_right / 2) * math.sin(angle_rad)
+
+        right = cq.Workplane("XY").transformed(
+            offset=cq.Vector(rx, (ymin + ymax) / 2, rz),
+            rotate=cq.Vector(0, sign * angle, 0),
+        ).box(w_right, l, t)
+
+        # Fuse the parts
+        fused = BRepAlgoAPI_Fuse(left.val().wrapped, right.val().wrapped)
+        fused.Build()
+        if not fused.IsDone():
+            raise RuntimeError("Bend fuse operation failed")
+
+        return self._store(fused.Shape())
+
+    def sm_edge_flange(self, handle: str, edge_index: int, length: float,
+                       angle: float, bend_radius: float, thickness: float) -> str:
+        """
+        Add an edge flange to a sheet metal part.
+
+        Extrudes a flange from the specified edge at the given angle.
+        """
+        from OCP.TopoDS import TopoDS
+
+        shape = self._get(handle)
+
+        # Get the target edge
+        exp = TopExp_Explorer(shape, TopAbs_EDGE)
+        edges = []
+        while exp.More():
+            edges.append(TopoDS.Edge_s(exp.Current()))
+            exp.Next()
+
+        if edge_index < 0 or edge_index >= len(edges):
+            raise ValueError(f"Edge index {edge_index} out of range (0-{len(edges) - 1})")
+
+        edge = edges[edge_index]
+
+        # Get edge endpoints
+        ac = BRepAdaptor_Curve(edge)
+        p1 = ac.Value(ac.FirstParameter())
+        p2 = ac.Value(ac.LastParameter())
+
+        # Build a flange as a box at the edge, rotated by angle
+        edge_len = ((p2.X() - p1.X())**2 + (p2.Y() - p1.Y())**2 + (p2.Z() - p1.Z())**2)**0.5
+        mid_x = (p1.X() + p2.X()) / 2
+        mid_y = (p1.Y() + p2.Y()) / 2
+        mid_z = (p1.Z() + p2.Z()) / 2
+
+        angle_rad = math.radians(angle)
+        # Flange extends from edge at the specified angle
+        dx = length / 2 * math.cos(angle_rad)
+        dz = length / 2 * math.sin(angle_rad)
+
+        flange = cq.Workplane("XY").transformed(
+            offset=cq.Vector(mid_x + dx, mid_y, mid_z + dz),
+            rotate=cq.Vector(0, 90 - angle, 0),
+        ).box(length, edge_len, thickness)
+
+        fused = BRepAlgoAPI_Fuse(shape, flange.val().wrapped)
+        fused.Build()
+        if not fused.IsDone():
+            raise RuntimeError("Edge flange fuse failed")
+        return self._store(fused.Shape())
+
+    def sm_hem(self, handle: str, edge_index: int, hem_type: str,
+               length: float, gap: float, thickness: float) -> str:
+        """
+        Add a hem (folded edge) to a sheet metal part.
+
+        Closed hem folds 180° flat, open hem folds 180° with a gap,
+        teardrop folds into a teardrop shape.
+        """
+        from OCP.TopoDS import TopoDS
+
+        shape = self._get(handle)
+
+        # Get the target edge
+        exp = TopExp_Explorer(shape, TopAbs_EDGE)
+        edges = []
+        while exp.More():
+            edges.append(TopoDS.Edge_s(exp.Current()))
+            exp.Next()
+
+        if edge_index < 0 or edge_index >= len(edges):
+            raise ValueError(f"Edge index {edge_index} out of range (0-{len(edges) - 1})")
+
+        edge = edges[edge_index]
+        ac = BRepAdaptor_Curve(edge)
+        p1 = ac.Value(ac.FirstParameter())
+        p2 = ac.Value(ac.LastParameter())
+
+        edge_len = ((p2.X() - p1.X())**2 + (p2.Y() - p1.Y())**2 + (p2.Z() - p1.Z())**2)**0.5
+        mid_x = (p1.X() + p2.X()) / 2
+        mid_y = (p1.Y() + p2.Y()) / 2
+        mid_z = (p1.Z() + p2.Z()) / 2
+
+        # Hem folds back on the sheet (180° fold)
+        if hem_type == "closed":
+            offset_z = -thickness  # fold flat against sheet
+        elif hem_type == "open":
+            offset_z = -(thickness + gap)  # fold with gap
+        else:  # teardrop
+            offset_z = -(thickness * 1.5)  # teardrop is slightly offset
+
+        hem = cq.Workplane("XY").transformed(
+            offset=cq.Vector(mid_x - length / 2, mid_y, mid_z + offset_z),
+        ).box(length, edge_len, thickness)
+
+        fused = BRepAlgoAPI_Fuse(shape, hem.val().wrapped)
+        fused.Build()
+        if not fused.IsDone():
+            raise RuntimeError("Hem fuse failed")
+        return self._store(fused.Shape())
+
+    def sm_unfold(self, handle: str, bends: list, thickness: float,
+                  k_factor: float) -> dict:
+        """
+        Unfold a sheet metal part to a flat pattern.
+
+        Calculates bend deductions and returns a flat representation
+        with bend lines marked.
+        """
+        shape = self._get(handle)
+        bbox = Bnd_Box()
+        BRepBndLib.Add_s(shape, bbox)
+        xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
+
+        # Calculate total bend deductions
+        bend_lines = []
+        total_bd = 0
+        for b in bends:
+            angle = b.get("angle", 90)
+            radius = b.get("radius", 1.0)
+            kf = b.get("kFactor", k_factor)
+            pos = b.get("position", 0)
+            direction = b.get("direction", "up")
+
+            ba = (math.pi / 180) * angle * (radius + kf * thickness)
+            setback = (radius + thickness) * math.tan(angle * math.pi / 360)
+            bd = 2 * setback - ba
+            total_bd += bd
+
+            bend_lines.append({
+                "start": {"x": round(pos - total_bd, 4), "y": round(ymin, 4)},
+                "end": {"x": round(pos - total_bd, 4), "y": round(ymax, 4)},
+                "angle": angle,
+                "direction": direction,
+            })
+
+        # Create the flat pattern as a simple box
+        flat_width = (xmax - xmin) - total_bd
+        flat_height = ymax - ymin
+        flat = cq.Workplane("XY").box(flat_width, flat_height, thickness)
+        flat_handle = self._store(flat.val().wrapped)
+
+        return {
+            "shapeHandle": flat_handle,
+            "width": round(flat_width, 4),
+            "height": round(flat_height, 4),
+            "bendLines": bend_lines,
+            "totalBendDeduction": round(total_bd, 4),
+        }
+
+    def sm_cut(self, handle: str, cut_handle: str) -> str:
+        """Cut through a sheet metal part using another shape (boolean subtract)."""
+        sheet = self._get(handle)
+        cutter = self._get(cut_handle)
+        result = BRepAlgoAPI_Cut(sheet, cutter)
+        result.Build()
+        if not result.IsDone():
+            raise RuntimeError("Sheet metal cut failed")
+        return self._store(result.Shape())
+
     def shape_count(self) -> int:
         return len(self._shapes)
 
