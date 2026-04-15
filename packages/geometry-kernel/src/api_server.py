@@ -789,6 +789,80 @@ def weld_trim(req: WeldTrimRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# --- Surfacing Operations (M2.3) ---
+
+class SurfBoundaryRequest(BaseModel):
+    edgeHandles: list[str]
+
+class SurfNurbsRequest(BaseModel):
+    controlPoints: list[list[dict]]
+    degreeU: int = 3
+    degreeV: int = 3
+    knotsU: list[float]
+    knotsV: list[float]
+
+class SurfThickenRequest(BaseModel):
+    shapeHandle: str
+    thickness: float
+    direction: str = "both"
+
+class SurfTrimRequest(BaseModel):
+    surfaceHandle: str
+    toolHandle: str
+
+class SurfFlattenRequest(BaseModel):
+    shapeHandle: str
+
+@app.post("/surface/boundary", response_model=ShapeResponse)
+def surf_boundary(req: SurfBoundaryRequest):
+    try:
+        handle = kernel.surf_boundary(req.edgeHandles)
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/surface/nurbs", response_model=ShapeResponse)
+def surf_nurbs(req: SurfNurbsRequest):
+    try:
+        handle = kernel.surf_nurbs(
+            req.controlPoints, req.degreeU, req.degreeV, req.knotsU, req.knotsV,
+        )
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/surface/thicken", response_model=ShapeResponse)
+def surf_thicken(req: SurfThickenRequest):
+    try:
+        handle = kernel.surf_thicken(req.shapeHandle, req.thickness, req.direction)
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/surface/trim", response_model=ShapeResponse)
+def surf_trim(req: SurfTrimRequest):
+    try:
+        handle = kernel.surf_trim(req.surfaceHandle, req.toolHandle)
+        return ShapeResponse(shapeHandle=handle)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/surface/flatten")
+def surf_flatten(req: SurfFlattenRequest):
+    try:
+        return kernel.surf_flatten(req.shapeHandle)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
 # --- Lifecycle ---
 
 @app.delete("/geometry/{handle}")

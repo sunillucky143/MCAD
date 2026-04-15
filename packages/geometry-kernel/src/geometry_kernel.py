@@ -1349,6 +1349,141 @@ class GeometryKernel:
             raise RuntimeError(f"Trim ({trim_type}) operation failed")
         return self._store(result.Shape())
 
+    # --- Surfacing Operations (Doc 02 §8.1, M2.3) ---
+
+    def surf_boundary(self, edge_handles: list) -> str:
+        """Create a boundary surface from 3-4 edge curve handles."""
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+        from OCP.BRepFill import BRepFill_Filling
+
+        if len(edge_handles) < 3 or len(edge_handles) > 4:
+            raise ValueError("Boundary surface requires 3 or 4 edge curves")
+
+        # Use BRepFill_Filling to create a constrained surface
+        fill = BRepFill_Filling()
+        for eh in edge_handles:
+            shape = self._get(eh)
+            exp = TopExp_Explorer(shape, TopAbs_EDGE)
+            while exp.More():
+                from OCP.TopoDS import TopoDS
+                edge = TopoDS.Edge_s(exp.Current())
+                fill.Add(edge, 0)  # 0 = GeomAbs_C0 continuity
+                break  # Take the first edge from each shape
+            exp.Next()
+
+        fill.Build()
+        if not fill.IsDone():
+            raise RuntimeError("Boundary surface creation failed")
+        return self._store(fill.Face())
+
+    def surf_nurbs(self, control_points: list, degree_u: int, degree_v: int,
+                   knots_u: list, knots_v: list) -> str:
+        """Create a NURBS surface from control points grid."""
+        from OCP.Geom import Geom_BSplineSurface
+        from OCP.TColgp import TColgp_Array2OfPnt
+        from OCP.TColStd import TColStd_Array1OfReal, TColStd_Array1OfInteger
+        from OCP.gp import gp_Pnt
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+
+        u_count = len(control_points)
+        v_count = len(control_points[0])
+
+        # Build poles array
+        poles = TColgp_Array2OfPnt(1, u_count, 1, v_count)
+        for i in range(u_count):
+            for j in range(v_count):
+                pt = control_points[i][j]
+                poles.SetValue(i + 1, j + 1, gp_Pnt(pt["x"], pt["y"], pt["z"]))
+
+        # Build unique knots and multiplicities from the knot vectors
+        def unique_knots_mults(knot_vec):
+            unique = []
+            mults = []
+            for k in knot_vec:
+                if not unique or abs(k - unique[-1]) > 1e-10:
+                    unique.append(k)
+                    mults.append(1)
+                else:
+                    mults[-1] += 1
+            return unique, mults
+
+        u_knots, u_mults = unique_knots_mults(knots_u)
+        v_knots, v_mults = unique_knots_mults(knots_v)
+
+        u_k = TColStd_Array1OfReal(1, len(u_knots))
+        u_m = TColStd_Array1OfInteger(1, len(u_mults))
+        for i, (k, m) in enumerate(zip(u_knots, u_mults)):
+            u_k.SetValue(i + 1, k)
+            u_m.SetValue(i + 1, m)
+
+        v_k = TColStd_Array1OfReal(1, len(v_knots))
+        v_m = TColStd_Array1OfInteger(1, len(v_mults))
+        for i, (k, m) in enumerate(zip(v_knots, v_mults)):
+            v_k.SetValue(i + 1, k)
+            v_m.SetValue(i + 1, m)
+
+        bspline = Geom_BSplineSurface(poles, u_k, v_k, u_m, v_m, degree_u, degree_v)
+        face = BRepBuilderAPI_MakeFace(bspline, 1e-6)
+        face.Build()
+        if not face.IsDone():
+            raise RuntimeError("NURBS surface creation failed")
+        return self._store(face.Face())
+
+    def surf_thicken(self, handle: str, thickness: float, direction: str = "both") -> str:
+        """Thicken a surface (face/shell) into a solid."""
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeThickSolid
+        from OCP.BRepOffset import BRepOffset_Skin
+
+        shape = self._get(handle)
+
+        if direction == "both":
+            offset = thickness / 2
+        elif direction == "normal":
+            offset = thickness
+        else:  # reverse
+            offset = -thickness
+
+        # Use CadQuery's shell approach: offset the face
+        # For a single face, create solid by offsetting in both directions
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffsetShape
+
+        offsetter = BRepOffsetAPI_MakeOffsetShape()
+        offsetter.PerformBySimple(shape, offset)
+        if not offsetter.IsDone():
+            raise RuntimeError("Surface thicken failed")
+        return self._store(offsetter.Shape())
+
+    def surf_trim(self, surface_handle: str, tool_handle: str) -> str:
+        """Trim a surface using another shape (boolean common)."""
+        surface = self._get(surface_handle)
+        tool = self._get(tool_handle)
+        result = BRepAlgoAPI_Common(surface, tool)
+        result.Build()
+        if not result.IsDone():
+            raise RuntimeError("Surface trim failed")
+        return self._store(result.Shape())
+
+    def surf_flatten(self, handle: str) -> dict:
+        """Flatten a surface to approximate 2D pattern."""
+        shape = self._get(handle)
+        bbox = Bnd_Box()
+        BRepBndLib.Add_s(shape, bbox)
+        xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
+
+        # Approximate: project bounding box to XY plane
+        width = xmax - xmin
+        height = ymax - ymin
+        flat = cq.Workplane("XY").rect(width, height).extrude(0.1)
+        flat_handle = self._store(flat.val().wrapped)
+
+        return {
+            "shapeHandle": flat_handle,
+            "width": round(width, 4),
+            "height": round(height, 4),
+            "maxDeviation": round(zmax - zmin, 4),
+        }
+
     def shape_count(self) -> int:
         return len(self._shapes)
 

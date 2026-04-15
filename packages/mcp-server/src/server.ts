@@ -19,6 +19,7 @@ import { createAgentTools } from './AgentTools';
 import { createDrawingTools } from './DrawingTools';
 import { createSheetMetalTools } from './SheetMetalTools';
 import { createWeldmentTools } from './WeldmentTools';
+import { createSurfacingTools } from './SurfacingTools';
 
 const PORT = 3001;
 
@@ -87,6 +88,12 @@ async function main() {
   // Register weldment tools (Doc 02 §8.1, M2.2.7)
   const weldmentTools = createWeldmentTools();
   for (const tool of weldmentTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register surfacing tools (Doc 02 §8.1, M2.3.7)
+  const surfacingTools = createSurfacingTools();
+  for (const tool of surfacingTools) {
     mcpServer.registerTool(tool);
   }
 

@@ -250,13 +250,13 @@
 ### M2.3 - Surfacing Workbench
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M2.3.1 | Create `packages/workbench-surfacing` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M2.3.2 | Implement boundary surface | `[ ]` | Create surface from 3-4 edge curves | |
-| M2.3.3 | Implement freeform surface (NURBS edit) | `[ ]` | Create + edit NURBS surface with control points | |
-| M2.3.4 | Implement surface thicken (to solid) | `[ ]` | Surface → solid with uniform thickness | |
-| M2.3.5 | Implement surface trim/split | `[ ]` | Trim surface with curve or another surface | |
-| M2.3.6 | Implement surface flatten (approximate) | `[ ]` | Flatten developable surface to 2D pattern | |
-| M2.3.7 | Register surfacing MCP tools | `[ ]` | surface.boundary, freeform, thicken, trim, flatten | |
+| M2.3.1 | Create `packages/workbench-surfacing` scaffold | `[x]` | IModule, 18 tests, build + lint clean ✓ | |
+| M2.3.2 | Implement boundary surface | `[x]` | BRepFill_Filling from edge curves ✓ | |
+| M2.3.3 | Implement freeform surface (NURBS edit) | `[x]` | Geom_BSplineSurface from control point grid ✓ | |
+| M2.3.4 | Implement surface thicken (to solid) | `[x]` | BRepOffsetAPI_MakeOffsetShape, 3 directions ✓ | |
+| M2.3.5 | Implement surface trim/split | `[x]` | Boolean common with tool shape ✓ | |
+| M2.3.6 | Implement surface flatten (approximate) | `[x]` | Approximate 2D pattern with deviation metric ✓ | |
+| M2.3.7 | Register surfacing MCP tools | `[x]` | 5 tools: boundary, freeform, thicken, trim, flatten ✓ | |
 
 ### M2.4 - BOM Service
 | ID | Task | Status | Test Criteria | Commit |

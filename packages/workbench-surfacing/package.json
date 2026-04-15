@@ -1,0 +1,19 @@
+{
+  "name": "@mcp-cad/workbench-surfacing",
+  "version": "0.1.0",
+  "description": "Surfacing workbench: boundary surfaces, NURBS, thicken, trim, flatten (Doc 02 §8.1)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*",
+    "@mcp-cad/event-bus": "*"
+  },
+  "files": ["dist"],
+  "license": "ISC"
+}
