@@ -15,6 +15,7 @@
     "@mcp-cad/ai-agent-loop": "*",
     "@mcp-cad/drawing-engine": "*",
     "@mcp-cad/bom-service": "*",
+    "@mcp-cad/eco-workflow": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",

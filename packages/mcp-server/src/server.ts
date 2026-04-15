@@ -21,6 +21,7 @@ import { createSheetMetalTools } from './SheetMetalTools';
 import { createWeldmentTools } from './WeldmentTools';
 import { createSurfacingTools } from './SurfacingTools';
 import { createBOMTools } from './BOMTools';
+import { createECOTools } from './ECOTools';
 
 const PORT = 3001;
 
@@ -101,6 +102,12 @@ async function main() {
   // Register BOM tools (Doc 02 §8.1, M2.4.6)
   const bomTools = createBOMTools();
   for (const tool of bomTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register ECO workflow tools (Doc 02 §10, M2.5.6)
+  const ecoTools = createECOTools();
+  for (const tool of ecoTools) {
     mcpServer.registerTool(tool);
   }
 

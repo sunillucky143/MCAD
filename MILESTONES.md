@@ -271,12 +271,12 @@
 ### M2.5 - ECO Workflow
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M2.5.1 | Create `packages/eco-workflow` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M2.5.2 | Implement ECO creation + lifecycle states | `[ ]` | Draft → InReview → Approved → Released → Closed | |
-| M2.5.3 | Implement approval routing | `[ ]` | Route ECO to reviewers, track approve/reject per reviewer | |
-| M2.5.4 | Implement revision gating | `[ ]` | Block PDM release unless linked ECO is approved | |
-| M2.5.5 | Implement ECO impact analysis | `[ ]` | List all documents/assemblies affected by change | |
-| M2.5.6 | Register ECO MCP tools | `[ ]` | eco.create, eco.submit, eco.approve, eco.reject, eco.impact | |
+| M2.5.1 | Create `packages/eco-workflow` scaffold | `[x]` | Module implements IModule, build + lint clean ✓ | |
+| M2.5.2 | Implement ECO creation + lifecycle states | `[x]` | Draft → InReview → Approved → Released → Closed ✓ | |
+| M2.5.3 | Implement approval routing | `[x]` | Route ECO to reviewers, track approve/reject per reviewer ✓ | |
+| M2.5.4 | Implement revision gating | `[x]` | Block PDM release unless linked ECO is approved ✓ | |
+| M2.5.5 | Implement ECO impact analysis | `[x]` | List all documents/assemblies affected by change ✓ | |
+| M2.5.6 | Register ECO MCP tools | `[x]` | 7 tools: create, submit, approve, reject, impact, can_release, list ✓ | |
 
 ### M2.6 - macOS Application *(Deferred to end of project)*
 | ID | Task | Status | Test Criteria | Commit |
