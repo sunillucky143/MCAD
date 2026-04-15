@@ -24,6 +24,7 @@ import { createBOMTools } from './BOMTools';
 import { createECOTools } from './ECOTools';
 import { createSimTools } from './SimTools';
 import { createMeshTools } from './MeshTools';
+import { createFEATools } from './FEATools';
 
 const PORT = 3001;
 
@@ -122,6 +123,12 @@ async function main() {
   // Register mesh tools (Doc 02 §9, M3.2.6)
   const meshTools = createMeshTools();
   for (const tool of meshTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register FEA tools (Doc 02 §9.2, M3.3.6)
+  const feaTools = createFEATools();
+  for (const tool of feaTools) {
     mcpServer.registerTool(tool);
   }
 
