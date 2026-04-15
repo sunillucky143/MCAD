@@ -11,5 +11,6 @@ export { createWeldmentTools } from './WeldmentTools';
 export { createSurfacingTools } from './SurfacingTools';
 export { createBOMTools } from './BOMTools';
 export { createECOTools } from './ECOTools';
+export { createSimTools } from './SimTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';

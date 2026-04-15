@@ -22,6 +22,7 @@ import { createWeldmentTools } from './WeldmentTools';
 import { createSurfacingTools } from './SurfacingTools';
 import { createBOMTools } from './BOMTools';
 import { createECOTools } from './ECOTools';
+import { createSimTools } from './SimTools';
 
 const PORT = 3001;
 
@@ -108,6 +109,12 @@ async function main() {
   // Register ECO workflow tools (Doc 02 §10, M2.5.6)
   const ecoTools = createECOTools();
   for (const tool of ecoTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register simulation tools (Doc 02 §9.1, M3.1.6)
+  const simTools = createSimTools();
+  for (const tool of simTools) {
     mcpServer.registerTool(tool);
   }
 

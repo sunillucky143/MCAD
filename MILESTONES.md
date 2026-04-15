@@ -2,8 +2,8 @@
 # MCP-CAD Platform - Milestone Tracker
 
 > **Single Source of Truth** for build progress  
-> Last Updated: 2026-04-13  
-> Current Phase: **Phase 2 - Domain Workbenches**  
+> Last Updated: 2026-04-15  
+> Current Phase: **Phase 3 - Simulation**  
 > Total Tests: **106+** (58 TypeScript + 48+ Python)
 
 ---
@@ -277,6 +277,81 @@
 | M2.5.4 | Implement revision gating | `[x]` | Block PDM release unless linked ECO is approved ✓ | |
 | M2.5.5 | Implement ECO impact analysis | `[x]` | List all documents/assemblies affected by change ✓ | |
 | M2.5.6 | Register ECO MCP tools | `[x]` | 7 tools: create, submit, approve, reject, impact, can_release, list ✓ | |
+
+---
+
+## Phase 3 — Simulation (Doc 08 §Phase 3, Doc 02 §9)
+
+### M3.1 - Simulation Job Manager
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.1.1 | Create `packages/sim-manager` scaffold | `[x]` | Module implements IModule + ISimulationModule, build + lint clean ✓ | |
+| M3.1.2 | Implement job submission + queue | `[x]` | submitJob returns JobId, jobs queued in-memory with params ✓ | |
+| M3.1.3 | Implement job status tracking | `[x]` | getJobStatus returns pending/running/completed/failed/cancelled ✓ | |
+| M3.1.4 | Implement job cancellation | `[x]` | cancelJob transitions running→cancelled ✓ | |
+| M3.1.5 | Implement result storage + retrieval | `[x]` | getResult returns SimResult with fields + summary ✓ | |
+| M3.1.6 | Register simulation MCP tools | `[x]` | 5 tools: sim.submit, sim.status, sim.result, sim.cancel, sim.list ✓ | |
+
+### M3.2 - Mesh Generation Service
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.2.1 | Create `packages/mesh-generator` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M3.2.2 | Implement mesh generation from geometry | `[ ]` | Generate tetrahedral/hex mesh from shape with element size control | |
+| M3.2.3 | Implement mesh quality metrics | `[ ]` | Compute aspect ratio, skewness, Jacobian for mesh elements | |
+| M3.2.4 | Implement mesh refinement zones | `[ ]` | Local refinement around specified regions/faces | |
+| M3.2.5 | Implement mesh export (Gmsh, CalculiX, VTK) | `[ ]` | Export mesh in .msh, .inp, .vtk formats | |
+| M3.2.6 | Register mesh MCP tools | `[ ]` | mesh.generate, mesh.refine, mesh.quality, mesh.export | |
+
+### M3.3 - FEA Module (Structural Analysis)
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.3.1 | Create `packages/fea-solver` scaffold | `[ ]` | Module implements ISimulationModule, build + lint clean | |
+| M3.3.2 | Implement material library | `[ ]` | Steel, Aluminum, Titanium + custom with E, ν, ρ, σ_y | |
+| M3.3.3 | Implement boundary condition setup | `[ ]` | Fixed, pinned, roller, displacement, force, pressure loads | |
+| M3.3.4 | Implement linear static solver | `[ ]` | Solve Ku=F, compute stress/displacement/safety factor | |
+| M3.3.5 | Implement result post-processing | `[ ]` | Von Mises stress, principal stress, deformation, safety factor | |
+| M3.3.6 | Register FEA MCP tools | `[ ]` | fea.setup, fea.add_material, fea.add_bc, fea.solve, fea.results | |
+
+### M3.4 - CFD Module (Flow Analysis)
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.4.1 | Create `packages/cfd-solver` scaffold | `[ ]` | Module implements ISimulationModule, build + lint clean | |
+| M3.4.2 | Implement flow domain setup | `[ ]` | Define inlet/outlet/wall boundaries on geometry faces | |
+| M3.4.3 | Implement steady-state solver | `[ ]` | Solve incompressible Navier-Stokes (SIMPLE algorithm) | |
+| M3.4.4 | Implement result extraction | `[ ]` | Velocity field, pressure field, drag/lift coefficients | |
+| M3.4.5 | Register CFD MCP tools | `[ ]` | cfd.setup, cfd.set_boundary, cfd.solve, cfd.results | |
+
+### M3.5 - Motion Simulation
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.5.1 | Create `packages/motion-sim` scaffold | `[ ]` | Module implements ISimulationModule, build + lint clean | |
+| M3.5.2 | Implement kinematic joints | `[ ]` | Revolute, prismatic, cylindrical, spherical, fixed joints | |
+| M3.5.3 | Implement forward kinematics solver | `[ ]` | Compute positions/velocities from joint inputs over time | |
+| M3.5.4 | Implement dynamic forces + gravity | `[ ]` | Apply forces/torques/gravity, compute reactions | |
+| M3.5.5 | Register motion MCP tools | `[ ]` | motion.add_joint, motion.add_force, motion.simulate, motion.results | |
+
+### M3.6 - CAM Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.6.1 | Create `packages/workbench-cam` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M3.6.2 | Implement machining setup (stock, WCS) | `[ ]` | Define stock dimensions, work coordinate system, tool table | |
+| M3.6.3 | Implement pocket + profile operations | `[ ]` | Generate 2.5D toolpaths for pocket clearing and profile contouring | |
+| M3.6.4 | Implement G-code generation | `[ ]` | Export toolpaths as G-code with configurable post-processor | |
+| M3.6.5 | Implement toolpath simulation | `[ ]` | Material removal visualization, collision detection | |
+| M3.6.6 | Register CAM MCP tools | `[ ]` | cam.setup, cam.add_op_pocket, cam.add_op_profile, cam.simulate, cam.export_gcode | |
+
+### M3.7 - Electrical Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M3.7.1 | Create `packages/workbench-electrical` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M3.7.2 | Implement schematic editor (components + nets) | `[ ]` | Place components, draw nets, assign footprints | |
+| M3.7.3 | Implement 3D harness routing | `[ ]` | Route wire bundles through 3D assembly with bend radius | |
+| M3.7.4 | Implement BOM integration for electrical components | `[ ]` | Electrical components appear in BOM with part numbers | |
+| M3.7.5 | Register electrical MCP tools | `[ ]` | electrical.add_component, electrical.route, electrical.bom, electrical.export | |
+
+---
+
+## Deferred Milestones
 
 ### M2.6 - macOS Application *(Deferred to end of project)*
 | ID | Task | Status | Test Criteria | Commit |
