@@ -295,12 +295,12 @@
 ### M3.2 - Mesh Generation Service
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M3.2.1 | Create `packages/mesh-generator` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M3.2.2 | Implement mesh generation from geometry | `[ ]` | Generate tetrahedral/hex mesh from shape with element size control | |
-| M3.2.3 | Implement mesh quality metrics | `[ ]` | Compute aspect ratio, skewness, Jacobian for mesh elements | |
-| M3.2.4 | Implement mesh refinement zones | `[ ]` | Local refinement around specified regions/faces | |
-| M3.2.5 | Implement mesh export (Gmsh, CalculiX, VTK) | `[ ]` | Export mesh in .msh, .inp, .vtk formats | |
-| M3.2.6 | Register mesh MCP tools | `[ ]` | mesh.generate, mesh.refine, mesh.quality, mesh.export | |
+| M3.2.1 | Create `packages/mesh-generator` scaffold | `[x]` | Module implements IModule, build + lint clean ✓ | |
+| M3.2.2 | Implement mesh generation from geometry | `[x]` | Generate tet4/tet10/hex8/hex20/tri3/tri6/quad4/quad8 meshes ✓ | |
+| M3.2.3 | Implement mesh quality metrics | `[x]` | Compute aspect ratio, skewness, Jacobian with pass/fail ✓ | |
+| M3.2.4 | Implement mesh refinement zones | `[x]` | Local refinement around specified regions/faces ✓ | |
+| M3.2.5 | Implement mesh export (Gmsh, CalculiX, VTK) | `[x]` | Export in .msh, .inp, .vtk, .stl formats ✓ | |
+| M3.2.6 | Register mesh MCP tools | `[x]` | 4 tools: mesh.generate, mesh.refine, mesh.quality, mesh.export ✓ | |
 
 ### M3.3 - FEA Module (Structural Analysis)
 | ID | Task | Status | Test Criteria | Commit |

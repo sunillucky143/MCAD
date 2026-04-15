@@ -17,6 +17,7 @@
     "@mcp-cad/bom-service": "*",
     "@mcp-cad/eco-workflow": "*",
     "@mcp-cad/sim-manager": "*",
+    "@mcp-cad/mesh-generator": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",

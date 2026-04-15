@@ -23,6 +23,7 @@ import { createSurfacingTools } from './SurfacingTools';
 import { createBOMTools } from './BOMTools';
 import { createECOTools } from './ECOTools';
 import { createSimTools } from './SimTools';
+import { createMeshTools } from './MeshTools';
 
 const PORT = 3001;
 
@@ -115,6 +116,12 @@ async function main() {
   // Register simulation tools (Doc 02 §9.1, M3.1.6)
   const simTools = createSimTools();
   for (const tool of simTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register mesh tools (Doc 02 §9, M3.2.6)
+  const meshTools = createMeshTools();
+  for (const tool of meshTools) {
     mcpServer.registerTool(tool);
   }
 
