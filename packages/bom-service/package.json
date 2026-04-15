@@ -1,0 +1,19 @@
+{
+  "name": "@mcp-cad/bom-service",
+  "version": "0.1.0",
+  "description": "BOM service: multi-level BOM, part numbering, comparison, export (Doc 02 §8.1)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*",
+    "@mcp-cad/event-bus": "*"
+  },
+  "files": ["dist"],
+  "license": "ISC"
+}

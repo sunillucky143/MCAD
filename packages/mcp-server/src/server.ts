@@ -20,6 +20,7 @@ import { createDrawingTools } from './DrawingTools';
 import { createSheetMetalTools } from './SheetMetalTools';
 import { createWeldmentTools } from './WeldmentTools';
 import { createSurfacingTools } from './SurfacingTools';
+import { createBOMTools } from './BOMTools';
 
 const PORT = 3001;
 
@@ -94,6 +95,12 @@ async function main() {
   // Register surfacing tools (Doc 02 §8.1, M2.3.7)
   const surfacingTools = createSurfacingTools();
   for (const tool of surfacingTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register BOM tools (Doc 02 §8.1, M2.4.6)
+  const bomTools = createBOMTools();
+  for (const tool of bomTools) {
     mcpServer.registerTool(tool);
   }
 

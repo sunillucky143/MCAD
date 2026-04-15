@@ -261,12 +261,12 @@
 ### M2.4 - BOM Service
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M2.4.1 | Create `packages/bom-service` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M2.4.2 | Implement multi-level BOM tree | `[ ]` | Assembly → hierarchical BOM with quantities at each level | |
-| M2.4.3 | Implement part numbering scheme | `[ ]` | Auto-assign part numbers with configurable format | |
-| M2.4.4 | Implement BOM comparison (diff two revisions) | `[ ]` | Detect added/removed/quantity-changed items between BOMs | |
-| M2.4.5 | Implement BOM export (CSV, JSON, Excel-compatible) | `[ ]` | Export BOM in multiple formats with correct data | |
-| M2.4.6 | Register BOM MCP tools | `[ ]` | bom.generate, bom.compare, bom.export, bom.set_part_number | |
+| M2.4.1 | Create `packages/bom-service` scaffold | `[x]` | Module implements IModule, build + lint clean ✓ | |
+| M2.4.2 | Implement multi-level BOM tree | `[x]` | Assembly → hierarchical BOM with quantities at each level ✓ | |
+| M2.4.3 | Implement part numbering scheme | `[x]` | Auto-assign part numbers with configurable format ✓ | |
+| M2.4.4 | Implement BOM comparison (diff two revisions) | `[x]` | Detect added/removed/quantity-changed items between BOMs ✓ | |
+| M2.4.5 | Implement BOM export (CSV, JSON, Excel-compatible) | `[x]` | Export BOM in multiple formats with correct data ✓ | |
+| M2.4.6 | Register BOM MCP tools | `[x]` | 8 tools: create, add_item, flatten, compare, export, list, set_part_number, set_numbering_scheme ✓ | |
 
 ### M2.5 - ECO Workflow
 | ID | Task | Status | Test Criteria | Commit |
