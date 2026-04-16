@@ -343,11 +343,11 @@
 ### M3.7 - Electrical Workbench
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M3.7.1 | Create `packages/workbench-electrical` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M3.7.2 | Implement schematic editor (components + nets) | `[ ]` | Place components, draw nets, assign footprints | |
-| M3.7.3 | Implement 3D harness routing | `[ ]` | Route wire bundles through 3D assembly with bend radius | |
-| M3.7.4 | Implement BOM integration for electrical components | `[ ]` | Electrical components appear in BOM with part numbers | |
-| M3.7.5 | Register electrical MCP tools | `[ ]` | electrical.add_component, electrical.route, electrical.bom, electrical.export | |
+| M3.7.1 | Create `packages/workbench-electrical` scaffold | `[x]` | Module implements IModule, build + lint clean | 2026-04-16 |
+| M3.7.2 | Implement schematic editor (components + nets) | `[x]` | Place components, draw nets, assign footprints, DRC | 2026-04-16 |
+| M3.7.3 | Implement 3D harness routing | `[x]` | Route wire bundles through 3D assembly with bend radius | 2026-04-16 |
+| M3.7.4 | Implement BOM integration for electrical components | `[x]` | Electrical components appear in BOM with part numbers | 2026-04-16 |
+| M3.7.5 | Register electrical MCP tools | `[x]` | electrical.add_component, electrical.create_net, electrical.route_wire, electrical.harness_flatten, electrical.run_drc, electrical.bom, electrical.export | 2026-04-16 |
 
 ---
 

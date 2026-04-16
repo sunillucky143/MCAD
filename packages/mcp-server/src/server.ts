@@ -28,6 +28,7 @@ import { createFEATools } from './FEATools';
 import { createCFDTools } from './CFDTools';
 import { createMotionTools } from './MotionTools';
 import { createCAMTools } from './CAMTools';
+import { createElectricalTools } from './ElectricalTools';
 
 const PORT = 3001;
 
@@ -150,6 +151,12 @@ async function main() {
   // Register CAM tools (Doc 02 §8, M3.6)
   const camTools = createCAMTools();
   for (const tool of camTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register electrical tools (Doc 02 §8, M3.7)
+  const electricalTools = createElectricalTools();
+  for (const tool of electricalTools) {
     mcpServer.registerTool(tool);
   }
 

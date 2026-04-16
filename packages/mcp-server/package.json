@@ -22,6 +22,7 @@
     "@mcp-cad/cfd-solver": "*",
     "@mcp-cad/motion-sim": "*",
     "@mcp-cad/workbench-cam": "*",
+    "@mcp-cad/workbench-electrical": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",
