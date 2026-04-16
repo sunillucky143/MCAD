@@ -2,7 +2,7 @@
 # MCP-CAD Platform - Milestone Tracker
 
 > **Single Source of Truth** for build progress  
-> Last Updated: 2026-04-15  
+> Last Updated: 2026-04-16  
 > Current Phase: **Phase 3 - Simulation**  
 > Total Tests: **106+** (58 TypeScript + 48+ Python)
 
@@ -333,12 +333,12 @@
 ### M3.6 - CAM Workbench
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M3.6.1 | Create `packages/workbench-cam` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M3.6.2 | Implement machining setup (stock, WCS) | `[ ]` | Define stock dimensions, work coordinate system, tool table | |
-| M3.6.3 | Implement pocket + profile operations | `[ ]` | Generate 2.5D toolpaths for pocket clearing and profile contouring | |
-| M3.6.4 | Implement G-code generation | `[ ]` | Export toolpaths as G-code with configurable post-processor | |
-| M3.6.5 | Implement toolpath simulation | `[ ]` | Material removal visualization, collision detection | |
-| M3.6.6 | Register CAM MCP tools | `[ ]` | cam.setup, cam.add_op_pocket, cam.add_op_profile, cam.simulate, cam.export_gcode | |
+| M3.6.1 | Create `packages/workbench-cam` scaffold | `[x]` | Module implements IModule, build + lint clean | 2026-04-16 |
+| M3.6.2 | Implement machining setup (stock, WCS) | `[x]` | Define stock dimensions, work coordinate system, tool table | 2026-04-16 |
+| M3.6.3 | Implement pocket + profile operations | `[x]` | Generate 2.5D toolpaths for pocket clearing and profile contouring | 2026-04-16 |
+| M3.6.4 | Implement G-code generation | `[x]` | Export toolpaths as G-code with configurable post-processor | 2026-04-16 |
+| M3.6.5 | Implement toolpath simulation | `[x]` | Material removal visualization, collision detection | 2026-04-16 |
+| M3.6.6 | Register CAM MCP tools | `[x]` | cam.setup, cam.add_tool, cam.add_operation, cam.simulate, cam.export_gcode, cam.list_setups | 2026-04-16 |
 
 ### M3.7 - Electrical Workbench
 | ID | Task | Status | Test Criteria | Commit |

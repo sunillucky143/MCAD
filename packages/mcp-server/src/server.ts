@@ -27,6 +27,7 @@ import { createMeshTools } from './MeshTools';
 import { createFEATools } from './FEATools';
 import { createCFDTools } from './CFDTools';
 import { createMotionTools } from './MotionTools';
+import { createCAMTools } from './CAMTools';
 
 const PORT = 3001;
 
@@ -143,6 +144,12 @@ async function main() {
   // Register motion tools (Doc 02 §9, M3.5.5)
   const motionTools = createMotionTools();
   for (const tool of motionTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register CAM tools (Doc 02 §8, M3.6)
+  const camTools = createCAMTools();
+  for (const tool of camTools) {
     mcpServer.registerTool(tool);
   }
 

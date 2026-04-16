@@ -16,5 +16,6 @@ export { createMeshTools } from './MeshTools';
 export { createFEATools } from './FEATools';
 export { createCFDTools } from './CFDTools';
 export { createMotionTools } from './MotionTools';
+export { createCAMTools } from './CAMTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';
