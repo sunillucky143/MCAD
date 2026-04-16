@@ -3,8 +3,8 @@
 
 > **Single Source of Truth** for build progress  
 > Last Updated: 2026-04-16  
-> Current Phase: **Phase 3 - Simulation**  
-> Total Tests: **106+** (58 TypeScript + 48+ Python)
+> Current Phase: **Phase 4 - Enterprise + Scale**  
+> Total Tests: **159+** (111+ TypeScript + 48+ Python)
 
 ---
 
@@ -348,6 +348,64 @@
 | M3.7.3 | Implement 3D harness routing | `[x]` | Route wire bundles through 3D assembly with bend radius | 2026-04-16 |
 | M3.7.4 | Implement BOM integration for electrical components | `[x]` | Electrical components appear in BOM with part numbers | 2026-04-16 |
 | M3.7.5 | Register electrical MCP tools | `[x]` | electrical.add_component, electrical.create_net, electrical.route_wire, electrical.harness_flatten, electrical.run_drc, electrical.bom, electrical.export | 2026-04-16 |
+
+---
+
+## Phase 4 — Enterprise + Scale (Doc 08 §Phase 4)
+
+### M4.1 - SSO / Enterprise Authentication
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.1.1 | Create `packages/auth-sso` scaffold | `[x]` | Module implements IModule, build + lint clean | 2026-04-16 |
+| M4.1.2 | Implement SAML 2.0 provider | `[x]` | Parse SAML assertions, extract user attributes, map to UserRole | 2026-04-16 |
+| M4.1.3 | Implement OIDC provider | `[x]` | Authorization code flow, token validation, refresh tokens | 2026-04-16 |
+| M4.1.4 | Implement SSO session management | `[x]` | Single sign-on/out across platform, session timeout, forced re-auth | 2026-04-16 |
+| M4.1.5 | Register SSO MCP tools | `[x]` | sso.configure_saml, sso.configure_oidc, sso.login, sso.process_saml, sso.process_oidc, sso.status, sso.logout, sso.providers | 2026-04-16 |
+
+### M4.2 - ERP Integration Layer
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.2.1 | Create `packages/erp-integration` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M4.2.2 | Implement BOM export to ERP formats | `[ ]` | Export BOM as CSV/XML for SAP, Oracle, NetSuite formats | |
+| M4.2.3 | Implement part number sync | `[ ]` | Bidirectional part number mapping, conflict detection | |
+| M4.2.4 | Implement webhook-based change notifications | `[ ]` | Push ECO/BOM changes to ERP via configurable webhooks | |
+| M4.2.5 | Register ERP MCP tools | `[ ]` | erp.export_bom, erp.sync_parts, erp.configure, erp.status | |
+
+### M4.3 - Piping Workbench
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.3.1 | Create `packages/workbench-piping` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M4.3.2 | Implement pipe run creation (routes + specs) | `[ ]` | Define pipe runs with diameter, schedule, material, route waypoints | |
+| M4.3.3 | Implement fittings library (elbows, tees, reducers) | `[ ]` | Auto-insert fittings at route bends, validate catalog specs | |
+| M4.3.4 | Implement isometric drawing generation | `[ ]` | Generate ISO drawings with dimensions, BOM table, weld symbols | |
+| M4.3.5 | Register piping MCP tools | `[ ]` | piping.add_run, piping.add_fitting, piping.iso_drawing, piping.bom | |
+
+### M4.4 - Real-Time Collaborative Editing
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.4.1 | Create `packages/collab-engine` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M4.4.2 | Implement CRDT-based document model | `[ ]` | Concurrent edits merge deterministically, no data loss | |
+| M4.4.3 | Implement presence awareness (cursors, selections) | `[ ]` | Real-time user cursors, selection highlights, typing indicators | |
+| M4.4.4 | Implement conflict resolution for feature DAG | `[ ]` | Concurrent feature edits auto-resolve or flag for manual merge | |
+| M4.4.5 | Register collaboration MCP tools | `[ ]` | collab.join_session, collab.leave, collab.presence, collab.history | |
+
+### M4.5 - Generative Design / Topology Optimization
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.5.1 | Create `packages/generative-design` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M4.5.2 | Implement design space definition | `[ ]` | Define keep/remove regions, loads, constraints, objectives | |
+| M4.5.3 | Implement topology optimization solver | `[ ]` | SIMP-based density optimization, convergence within max iterations | |
+| M4.5.4 | Implement AI-driven variant generation | `[ ]` | Claude generates design variants from natural language goals | |
+| M4.5.5 | Register generative design MCP tools | `[ ]` | gendesign.define_space, gendesign.optimize, gendesign.variants, gendesign.compare | |
+
+### M4.6 - Plugin Marketplace
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| M4.6.1 | Create `packages/plugin-marketplace` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
+| M4.6.2 | Implement plugin manifest and loader | `[ ]` | Load third-party workbench modules from manifest, sandbox execution | |
+| M4.6.3 | Implement plugin registry and discovery | `[ ]` | Browse, search, install/uninstall plugins, version management | |
+| M4.6.4 | Implement plugin API surface (hooks + events) | `[ ]` | Plugins can register MCP tools, subscribe to events, add UI panels | |
+| M4.6.5 | Register marketplace MCP tools | `[ ]` | marketplace.search, marketplace.install, marketplace.list, marketplace.remove | |
 
 ---
 

@@ -18,5 +18,6 @@ export { createCFDTools } from './CFDTools';
 export { createMotionTools } from './MotionTools';
 export { createCAMTools } from './CAMTools';
 export { createElectricalTools } from './ElectricalTools';
+export { createSSOTools } from './SSOTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';

@@ -29,6 +29,7 @@ import { createCFDTools } from './CFDTools';
 import { createMotionTools } from './MotionTools';
 import { createCAMTools } from './CAMTools';
 import { createElectricalTools } from './ElectricalTools';
+import { createSSOTools } from './SSOTools';
 
 const PORT = 3001;
 
@@ -157,6 +158,12 @@ async function main() {
   // Register electrical tools (Doc 02 §8, M3.7)
   const electricalTools = createElectricalTools();
   for (const tool of electricalTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register SSO tools (Doc 01 §9.1, M4.1)
+  const ssoTools = createSSOTools();
+  for (const tool of ssoTools) {
     mcpServer.registerTool(tool);
   }
 
