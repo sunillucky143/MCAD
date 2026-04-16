@@ -19,6 +19,8 @@
     "@mcp-cad/sim-manager": "*",
     "@mcp-cad/mesh-generator": "*",
     "@mcp-cad/fea-solver": "*",
+    "@mcp-cad/cfd-solver": "*",
+    "@mcp-cad/motion-sim": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",

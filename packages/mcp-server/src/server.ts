@@ -25,6 +25,8 @@ import { createECOTools } from './ECOTools';
 import { createSimTools } from './SimTools';
 import { createMeshTools } from './MeshTools';
 import { createFEATools } from './FEATools';
+import { createCFDTools } from './CFDTools';
+import { createMotionTools } from './MotionTools';
 
 const PORT = 3001;
 
@@ -129,6 +131,18 @@ async function main() {
   // Register FEA tools (Doc 02 §9.2, M3.3.6)
   const feaTools = createFEATools();
   for (const tool of feaTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register CFD tools (Doc 02 §9.3, M3.4.5)
+  const cfdTools = createCFDTools();
+  for (const tool of cfdTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register motion tools (Doc 02 §9, M3.5.5)
+  const motionTools = createMotionTools();
+  for (const tool of motionTools) {
     mcpServer.registerTool(tool);
   }
 

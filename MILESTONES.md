@@ -315,20 +315,20 @@
 ### M3.4 - CFD Module (Flow Analysis)
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M3.4.1 | Create `packages/cfd-solver` scaffold | `[ ]` | Module implements ISimulationModule, build + lint clean | |
-| M3.4.2 | Implement flow domain setup | `[ ]` | Define inlet/outlet/wall boundaries on geometry faces | |
-| M3.4.3 | Implement steady-state solver | `[ ]` | Solve incompressible Navier-Stokes (SIMPLE algorithm) | |
-| M3.4.4 | Implement result extraction | `[ ]` | Velocity field, pressure field, drag/lift coefficients | |
-| M3.4.5 | Register CFD MCP tools | `[ ]` | cfd.setup, cfd.set_boundary, cfd.solve, cfd.results | |
+| M3.4.1 | Create `packages/cfd-solver` scaffold | `[x]` | Module implements IModule, build + lint clean ✓ | |
+| M3.4.2 | Implement flow domain setup | `[x]` | Fluid library (Air/Water/Oil) + inlet/outlet/wall/symmetry boundaries ✓ | |
+| M3.4.3 | Implement steady-state solver | `[x]` | Simplified SIMPLE solver with Re, Cd, mass flow rate ✓ | |
+| M3.4.4 | Implement result extraction | `[x]` | Velocity/pressure fields, Cd/Cl, reaction forces, residuals ✓ | |
+| M3.4.5 | Register CFD MCP tools | `[x]` | 4 tools: cfd.setup, cfd.set_boundary, cfd.solve, cfd.results ✓ | |
 
 ### M3.5 - Motion Simulation
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M3.5.1 | Create `packages/motion-sim` scaffold | `[ ]` | Module implements ISimulationModule, build + lint clean | |
-| M3.5.2 | Implement kinematic joints | `[ ]` | Revolute, prismatic, cylindrical, spherical, fixed joints | |
-| M3.5.3 | Implement forward kinematics solver | `[ ]` | Compute positions/velocities from joint inputs over time | |
-| M3.5.4 | Implement dynamic forces + gravity | `[ ]` | Apply forces/torques/gravity, compute reactions | |
-| M3.5.5 | Register motion MCP tools | `[ ]` | motion.add_joint, motion.add_force, motion.simulate, motion.results | |
+| M3.5.1 | Create `packages/motion-sim` scaffold | `[x]` | Module implements IModule, build + lint clean ✓ | |
+| M3.5.2 | Implement kinematic joints | `[x]` | Revolute, prismatic, cylindrical, spherical, fixed joints ✓ | |
+| M3.5.3 | Implement forward kinematics solver | `[x]` | Euler integration with interpolated joint inputs ✓ | |
+| M3.5.4 | Implement dynamic forces + gravity | `[x]` | Forces/torques/gravity with reaction force computation ✓ | |
+| M3.5.5 | Register motion MCP tools | `[x]` | 5 tools: add_body, add_joint, add_force, simulate, results ✓ | |
 
 ### M3.6 - CAM Workbench
 | ID | Task | Status | Test Criteria | Commit |
