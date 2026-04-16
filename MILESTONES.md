@@ -365,11 +365,11 @@
 ### M4.2 - ERP Integration Layer
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M4.2.1 | Create `packages/erp-integration` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M4.2.2 | Implement BOM export to ERP formats | `[ ]` | Export BOM as CSV/XML for SAP, Oracle, NetSuite formats | |
-| M4.2.3 | Implement part number sync | `[ ]` | Bidirectional part number mapping, conflict detection | |
-| M4.2.4 | Implement webhook-based change notifications | `[ ]` | Push ECO/BOM changes to ERP via configurable webhooks | |
-| M4.2.5 | Register ERP MCP tools | `[ ]` | erp.export_bom, erp.sync_parts, erp.configure, erp.status | |
+| M4.2.1 | Create `packages/erp-integration` scaffold | `[x]` | Module implements IModule, build + lint clean | 2026-04-16 |
+| M4.2.2 | Implement BOM export to ERP formats | `[x]` | Export BOM as CSV/XML/JSON for SAP, Oracle, NetSuite formats | 2026-04-16 |
+| M4.2.3 | Implement part number sync | `[x]` | Bidirectional part number mapping, conflict detection | 2026-04-16 |
+| M4.2.4 | Implement webhook-based change notifications | `[x]` | Push ECO/BOM changes to ERP via configurable webhooks | 2026-04-16 |
+| M4.2.5 | Register ERP MCP tools | `[x]` | erp.configure, erp.export_bom, erp.sync_parts, erp.configure_webhook, erp.status | 2026-04-16 |
 
 ### M4.3 - Piping Workbench
 | ID | Task | Status | Test Criteria | Commit |

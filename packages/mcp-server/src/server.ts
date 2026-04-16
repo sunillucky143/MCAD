@@ -30,6 +30,7 @@ import { createMotionTools } from './MotionTools';
 import { createCAMTools } from './CAMTools';
 import { createElectricalTools } from './ElectricalTools';
 import { createSSOTools } from './SSOTools';
+import { createERPTools } from './ERPTools';
 
 const PORT = 3001;
 
@@ -164,6 +165,12 @@ async function main() {
   // Register SSO tools (Doc 01 §9.1, M4.1)
   const ssoTools = createSSOTools();
   for (const tool of ssoTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register ERP tools (Doc 08 §Phase 4, M4.2)
+  const erpTools = createERPTools();
+  for (const tool of erpTools) {
     mcpServer.registerTool(tool);
   }
 

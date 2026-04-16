@@ -19,5 +19,6 @@ export { createMotionTools } from './MotionTools';
 export { createCAMTools } from './CAMTools';
 export { createElectricalTools } from './ElectricalTools';
 export { createSSOTools } from './SSOTools';
+export { createERPTools } from './ERPTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';
