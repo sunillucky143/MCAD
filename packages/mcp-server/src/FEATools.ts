@@ -7,7 +7,7 @@
 
 import type { MCPToolDefinition } from '@mcp-cad/shared-types';
 import { FEASolver } from '@mcp-cad/fea-solver';
-import type { AnalysisType, BCType, Material } from '@mcp-cad/fea-solver';
+import type { AnalysisType, BCType } from '@mcp-cad/fea-solver';
 
 const feaSolver = new FEASolver();
 feaSolver.initialize({});
