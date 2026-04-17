@@ -13,24 +13,25 @@
   },
   "dependencies": {
     "@mcp-cad/ai-agent-loop": "*",
-    "@mcp-cad/drawing-engine": "*",
+    "@mcp-cad/assembly-engine": "*",
+    "@mcp-cad/auth-service": "*",
+    "@mcp-cad/auth-sso": "*",
     "@mcp-cad/bom-service": "*",
-    "@mcp-cad/eco-workflow": "*",
-    "@mcp-cad/sim-manager": "*",
-    "@mcp-cad/mesh-generator": "*",
-    "@mcp-cad/fea-solver": "*",
     "@mcp-cad/cfd-solver": "*",
+    "@mcp-cad/comprehension-engine": "*",
+    "@mcp-cad/drawing-engine": "*",
+    "@mcp-cad/eco-workflow": "*",
+    "@mcp-cad/erp-integration": "*",
+    "@mcp-cad/event-bus": "*",
+    "@mcp-cad/fea-solver": "*",
+    "@mcp-cad/mesh-generator": "*",
     "@mcp-cad/motion-sim": "*",
+    "@mcp-cad/pdm-service": "*",
+    "@mcp-cad/shared-types": "*",
+    "@mcp-cad/sim-manager": "*",
     "@mcp-cad/workbench-cam": "*",
     "@mcp-cad/workbench-electrical": "*",
-    "@mcp-cad/auth-sso": "*",
-    "@mcp-cad/erp-integration": "*",
     "@mcp-cad/workbench-piping": "*",
-    "@mcp-cad/assembly-engine": "*",
-    "@mcp-cad/comprehension-engine": "*",
-    "@mcp-cad/pdm-service": "*",
-    "@mcp-cad/event-bus": "*",
-    "@mcp-cad/shared-types": "*",
     "cors": "^2.8.6",
     "express": "^5.2.1"
   },
@@ -40,6 +41,8 @@
   "license": "ISC",
   "devDependencies": {
     "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.6"
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.0",
+    "supertest": "^7.2.2"
   }
 }

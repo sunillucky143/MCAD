@@ -7,6 +7,7 @@
 
 import { MCPServer } from './MCPServer';
 import { EventBus } from '@mcp-cad/event-bus';
+import { AuthService } from '@mcp-cad/auth-service';
 import { createHttpTransport } from './HttpTransport';
 import { createGeometryTools } from './GeometryTools';
 import { createSketchTools } from './SketchTools';
@@ -38,6 +39,24 @@ const PORT = 3001;
 async function main() {
   // Initialize event bus
   const eventBus = new EventBus();
+
+  // Initialize auth service with default dev user
+  const authService = new AuthService();
+  await authService.initialize({ jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-in-production' });
+  authService.addUser({
+    id: 'user-1',
+    email: 'admin@mcad.dev',
+    displayName: 'Admin',
+    role: 'Admin',
+    passwordHash: 'admin123',
+  });
+  authService.addUser({
+    id: 'user-2',
+    email: 'engineer@mcad.dev',
+    displayName: 'Engineer',
+    role: 'Engineer',
+    passwordHash: 'engineer123',
+  });
 
   // Initialize MCP server
   const mcpServer = new MCPServer();
@@ -190,8 +209,8 @@ async function main() {
   console.log(`[MCP] Registered ${mcpServer.toolCount()} tools`);
   console.log(`[MCP] Tools: ${mcpServer.listToolNames().join(', ')}`);
 
-  // Create and start HTTP transport (Doc 02 §6.2)
-  const app = createHttpTransport({ port: PORT, mcpServer });
+  // Create and start HTTP transport (Doc 02 §6.2, MSEC.1)
+  const app = createHttpTransport({ port: PORT, mcpServer, authService });
 
   app.listen(PORT, () => {
     console.log(`[MCP] HTTP transport listening on http://127.0.0.1:${PORT}`);

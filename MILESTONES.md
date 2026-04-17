@@ -382,7 +382,30 @@
 
 ---
 
-## Phase UI — Full Workbench UI Parity (PRIORITY)
+## Phase SEC — Security Architecture Refactor (TOP PRIORITY)
+
+**Goal**: Split human and AI transport layers. Humans use REST API with JWT session auth + CSRF. AI agents use MCP endpoint with API key auth. Both share business logic but have separate auth, rate limits, and audit trails. Role is extracted from auth tokens, never from request body.
+
+### MSEC.1 - Transport Layer Split
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MSEC.1.1 | Create REST API router (`/api/call`) for human frontend | `[x]` | `POST /api/call` accepts tool+input, returns result | |
+| MSEC.1.2 | Add JWT auth middleware on `/api/*` routes | `[x]` | Requests without valid Bearer token get 401 | |
+| MSEC.1.3 | Add API key auth middleware on `/mcp/*` routes | `[x]` | Requests without valid X-API-Key get 401 | |
+| MSEC.1.4 | Role extracted from auth token, not request body | `[x]` | callerRole in request body is ignored, JWT/key role used | |
+| MSEC.1.5 | Add login endpoint (`/api/auth/login`) | `[x]` | Email+password → JWT + refresh token | |
+
+### MSEC.2 - CSRF + Frontend Auth Integration
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MSEC.2.1 | Add CSRF token generation + validation on `/api/*` | `[x]` | Requests without valid CSRF token get 403 | |
+| MSEC.2.2 | Update web frontend to use `/api/call` with JWT auth | `[x]` | All UI tool calls use Bearer token, not `/mcp/tools/call` | |
+| MSEC.2.3 | Add login page / auth flow in web app | `[x]` | User logs in → JWT stored in memory → sent on all API calls | |
+| MSEC.2.4 | Tests for auth enforcement on both transports | `[x]` | Unit tests: 401 without auth, 403 wrong role, 200 with valid auth | |
+
+---
+
+## Phase UI — Full Workbench UI Parity
 
 **Goal**: Every backend MCP tool has a corresponding UI control. Build the web app into a SolidWorks-class interface with workbench tabs, parameter dialogs, and result panels. Going forward, new backend features ship with UI simultaneously.
 
@@ -571,11 +594,11 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: MUI.3.1 — Assembly Workbench UI
+**Next Milestone**: MUI.3 — Assembly Workbench UI
 
 **Blockers**: None
 
-**Notes**: Phases 0–3 COMPLETE. Phase 4 through M4.3 COMPLETE. **Phase UI is now top priority** — building full SolidWorks-class UI to match all 135 backend MCP tools. After UI parity, new features will ship UI + backend in parallel. Remaining Phase 4 backend tasks (M4.4–M4.6) will resume after UI parity is achieved.
+**Notes**: Phases 0–3 COMPLETE. Phase 4 through M4.3 COMPLETE. **Phase SEC COMPLETE** — transport split with JWT+CSRF for humans, API key for AI agents, 12 security tests passing. **Phase UI in progress** — MUI.1 (Part) and MUI.2 (Sketch) complete. Next: MUI.3 (Assembly) through MUI.13 (Admin).
 
 ---
 

@@ -1,6 +1,6 @@
 /**
- * App Shell — Doc 04 Section 2.2
- * SolidWorks-style layout: Ribbon + FeatureTree + Viewport/Sketch + Properties + StatusBar
+ * App Shell — Doc 04 Section 2.2, MSEC.2
+ * SolidWorks-style layout with login gate.
  */
 
 import { RibbonToolbar } from './components/RibbonToolbar';
@@ -8,12 +8,19 @@ import { FeatureTreePanel } from './components/FeatureTreePanel';
 import { PropertiesPanel } from './components/PropertiesPanel';
 import { ChatPanel } from './components/ChatPanel';
 import { SketchPanel } from './components/SketchPanel';
+import { LoginPage } from './components/LoginPage';
 import { StatusBar } from './components/StatusBar';
 import { Viewport3D } from './viewport/Viewport3D';
 import { useSketchStore } from './stores/sketchStore';
+import { useAuthStore } from './stores/authStore';
 
 function App() {
   const sketchActive = useSketchStore((s) => s.active);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   return (
     <div

@@ -14,6 +14,7 @@ import {
   importStepFile, getExportUrl, sketchCreate,
 } from '../services/mcpClient';
 import { useSketchStore } from '../stores/sketchStore';
+import { useAuthStore } from '../stores/authStore';
 import type { SketchPlane } from '../stores/sketchStore';
 import { useRef } from 'react';
 import type { MeshData } from '../services/mcpClient';
@@ -81,6 +82,7 @@ export function RibbonToolbar() {
   const { toggleAIPanel, setStatus, selectedEntityIds } = useUIStore();
   const { addMesh, removeMesh, meshes } = useSceneStore();
   const { active: sketchActive, startSketch } = useSketchStore();
+  const { email: userEmail, role: userRole, logout } = useAuthStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleNewSketch = async () => {
@@ -356,6 +358,23 @@ export function RibbonToolbar() {
           }}
         >
           AI Assistant
+        </button>
+        <div style={{ width: 1, height: 16, background: '#444', margin: '0 6px' }} />
+        <span style={{ fontSize: 10, color: '#888' }}>{userEmail} ({userRole})</span>
+        <button
+          onClick={logout}
+          style={{
+            padding: '3px 8px',
+            background: 'transparent',
+            color: '#888',
+            border: '1px solid #444',
+            borderRadius: 3,
+            cursor: 'pointer',
+            fontSize: 10,
+            marginLeft: 4,
+          }}
+        >
+          Logout
         </button>
       </div>
 

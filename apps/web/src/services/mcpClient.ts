@@ -1,16 +1,17 @@
 /**
- * MCP Client Service — Doc 04 §2.3, Doc 05 §1.1
+ * MCP Client Service — Doc 04 §2.3, MSEC.2
  *
- * Client-side service for calling MCP tools via HTTP transport.
+ * Client-side service for calling tools via the authenticated REST API.
+ * Human UI uses /api/call with JWT + CSRF. AI agents use /mcp/tools/call with API key.
  */
 
-const MCP_BASE = 'http://127.0.0.1:3001';
+import { useAuthStore } from '../stores/authStore';
+
+const API_BASE = 'http://127.0.0.1:3001';
 
 export interface MCPToolCallRequest {
   tool: string;
   input: Record<string, unknown>;
-  callerType?: 'human' | 'ai';
-  callerRole?: string;
   documentId?: string;
 }
 
@@ -23,18 +24,51 @@ export interface MeshData {
 }
 
 export async function callMCPTool<T = unknown>(request: MCPToolCallRequest): Promise<T> {
-  const res = await fetch(`${MCP_BASE}/mcp/tools/call`, {
+  const { token, csrfToken, fetchCsrfToken } = useAuthStore.getState();
+
+  let csrf = csrfToken;
+  if (!csrf) {
+    csrf = await fetchCsrfToken();
+  }
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  if (csrf) {
+    headers['X-CSRF-Token'] = csrf;
+  }
+
+  const res = await fetch(`${API_BASE}/api/call`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+    headers,
+    body: JSON.stringify({ tool: request.tool, input: request.input, documentId: request.documentId }),
   });
+
+  if (res.status === 403 && csrf) {
+    const newCsrf = await fetchCsrfToken();
+    headers['X-CSRF-Token'] = newCsrf;
+    const retry = await fetch(`${API_BASE}/api/call`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ tool: request.tool, input: request.input, documentId: request.documentId }),
+    });
+    if (!retry.ok) {
+      const err = await retry.json().catch(() => ({ error: retry.statusText }));
+      throw new Error((err as { error?: string }).error || `API call failed: ${retry.status}`);
+    }
+    const data = await retry.json();
+    await fetchCsrfToken();
+    return data.result as T;
+  }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as { error?: string }).error || `MCP call failed: ${res.status}`);
+    throw new Error((err as { error?: string }).error || `API call failed: ${res.status}`);
   }
 
   const data = await res.json();
+  await fetchCsrfToken();
   return data.result as T;
 }
 
@@ -325,24 +359,10 @@ export async function sendAgentChat(
   message: string,
   documentId: string = 'default',
 ): Promise<AgentChatResponse> {
-  const res = await fetch(`${MCP_BASE}/mcp/tools/call`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      tool: 'agent.chat',
-      input: { message, documentId },
-      callerType: 'human',
-      callerRole: 'Engineer',
-    }),
+  return callMCPTool<AgentChatResponse>({
+    tool: 'agent.chat',
+    input: { message, documentId },
   });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as { error?: string }).error || `Agent chat failed: ${res.status}`);
-  }
-
-  const data = await res.json();
-  return data.result as AgentChatResponse;
 }
 
 const GEOMETRY_API = 'http://127.0.0.1:9876';
