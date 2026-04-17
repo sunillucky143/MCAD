@@ -1,6 +1,6 @@
 /**
  * Feature Tree Panel — Doc 04 Section 2.2
- * Left panel showing parametric history DAG.
+ * Left panel showing parametric history DAG with selection support.
  */
 
 import { useDocumentStore } from '../stores/documentStore';
@@ -8,9 +8,20 @@ import { useUIStore } from '../stores/uiStore';
 
 export function FeatureTreePanel() {
   const { features } = useDocumentStore();
-  const { featureTreeOpen } = useUIStore();
+  const { featureTreeOpen, selectedEntityIds, setSelection } = useUIStore();
 
   if (!featureTreeOpen) return null;
+
+  const handleClick = (id: string, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      const next = selectedEntityIds.includes(id)
+        ? selectedEntityIds.filter((s) => s !== id)
+        : [...selectedEntityIds, id];
+      setSelection(next);
+    } else {
+      setSelection(selectedEntityIds.length === 1 && selectedEntityIds[0] === id ? [] : [id]);
+    }
+  };
 
   return (
     <div
@@ -42,39 +53,51 @@ export function FeatureTreePanel() {
         </div>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {features.map((f, i) => (
-            <li
-              key={f.id}
-              style={{
-                padding: '6px 12px',
-                borderBottom: '1px solid #2a2a2a',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                opacity: f.suppressed ? 0.4 : 1,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ color: '#4a90d9', fontSize: 11, width: 20 }}>
-                {i + 1}
-              </span>
-              <span>{f.type}</span>
-              {f.createdBy === 'ai' && (
-                <span
-                  style={{
-                    fontSize: 10,
-                    background: '#2d5a8e',
-                    padding: '1px 4px',
-                    borderRadius: 2,
-                    marginLeft: 'auto',
-                  }}
-                >
-                  AI
+          {features.map((f, i) => {
+            const selected = selectedEntityIds.includes(f.id);
+            return (
+              <li
+                key={f.id}
+                onClick={(e) => handleClick(f.id, e)}
+                style={{
+                  padding: '6px 12px',
+                  borderBottom: '1px solid #2a2a2a',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  opacity: f.suppressed ? 0.4 : 1,
+                  cursor: 'pointer',
+                  background: selected ? '#2d4a6e' : 'transparent',
+                  borderLeft: selected ? '3px solid #4a90d9' : '3px solid transparent',
+                }}
+              >
+                <span style={{ color: '#4a90d9', fontSize: 11, width: 20 }}>
+                  {i + 1}
                 </span>
-              )}
-            </li>
-          ))}
+                <span>{f.type}</span>
+                {f.createdBy === 'ai' && (
+                  <span
+                    style={{
+                      fontSize: 10,
+                      background: '#2d5a8e',
+                      padding: '1px 4px',
+                      borderRadius: 2,
+                      marginLeft: 'auto',
+                    }}
+                  >
+                    AI
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
+      )}
+
+      {selectedEntityIds.length > 0 && (
+        <div style={{ padding: '8px 12px', fontSize: 11, color: '#888', borderTop: '1px solid #333' }}>
+          {selectedEntityIds.length} selected (Ctrl+click for multi)
+        </div>
       )}
     </div>
   );

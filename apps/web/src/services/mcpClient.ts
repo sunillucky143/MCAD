@@ -200,6 +200,77 @@ export async function loftMesh(
   return { shapeHandle: shape.shapeHandle, mesh };
 }
 
+// ── Shape modification tools (MUI.1) ────────────────────────────
+
+async function shapeOpAndTessellate(
+  tool: string,
+  input: Record<string, unknown>,
+): Promise<{ shapeHandle: string; mesh: MeshData }> {
+  const result = await callMCPTool<{ shapeHandle: string }>({ tool, input });
+  const mesh = await callMCPTool<MeshData>({
+    tool: 'geometry.tessellate',
+    input: { shapeHandle: result.shapeHandle, lod: 'medium' },
+  });
+  return { shapeHandle: result.shapeHandle, mesh };
+}
+
+export function booleanOp(shapeA: string, shapeB: string, operation: 'union' | 'subtract' | 'intersect') {
+  return shapeOpAndTessellate('geometry.boolean', { shapeA, shapeB, operation });
+}
+
+export function filletShape(shapeHandle: string, edgeIndices: number[], radius: number) {
+  return shapeOpAndTessellate('geometry.fillet', { shapeHandle, edgeIndices, radius });
+}
+
+export function chamferShape(shapeHandle: string, edgeIndices: number[], distance: number) {
+  return shapeOpAndTessellate('geometry.chamfer', { shapeHandle, edgeIndices, distance });
+}
+
+export function offsetShape(shapeHandle: string, distance: number) {
+  return shapeOpAndTessellate('geometry.offset', { shapeHandle, distance });
+}
+
+export function patternLinear(
+  shapeHandle: string, dirX: number, dirY: number, dirZ: number, count: number, spacing: number,
+) {
+  return shapeOpAndTessellate('feature.add_pattern_linear', {
+    shapeHandle, directionX: dirX, directionY: dirY, directionZ: dirZ, count, spacing,
+  });
+}
+
+export function patternCircular(shapeHandle: string, axis: string, count: number) {
+  return shapeOpAndTessellate('feature.add_pattern_circular', { shapeHandle, axis, count });
+}
+
+export function mirrorShape(shapeHandle: string, plane: string) {
+  return shapeOpAndTessellate('feature.add_mirror', { shapeHandle, plane });
+}
+
+export function holeWizard(
+  shapeHandle: string, faceIndex: number, diameter: number, holeType: string, depth?: number,
+) {
+  return shapeOpAndTessellate('feature.add_hole', { shapeHandle, faceIndex, diameter, holeType, depth });
+}
+
+export interface MassProperties {
+  volume: number;
+  surfaceArea: number;
+  centerOfGravity: { x: number; y: number; z: number };
+}
+
+export interface BoundingBox {
+  min: { x: number; y: number; z: number };
+  max: { x: number; y: number; z: number };
+}
+
+export function getMassProperties(shapeHandle: string) {
+  return callMCPTool<MassProperties>({ tool: 'geometry.get_mass_properties', input: { shapeHandle } });
+}
+
+export function getBoundingBox(shapeHandle: string) {
+  return callMCPTool<BoundingBox>({ tool: 'geometry.get_bounding_box', input: { shapeHandle } });
+}
+
 /**
  * Send a message to the AI agent endpoint.
  * Returns the agent's response including any tool calls made.

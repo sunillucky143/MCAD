@@ -389,11 +389,11 @@
 ### MUI.1 - Part Workbench Completion
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| MUI.1.1 | Add Boolean operations UI (union, subtract, intersect) | `[ ]` | Select 2 shapes → boolean op → result renders in viewport | |
-| MUI.1.2 | Add Fillet + Chamfer buttons with radius dialog | `[ ]` | Click fillet → input radius → edges rounded, mesh updates | |
-| MUI.1.3 | Add Offset, Pattern Linear/Circular, Mirror buttons | `[ ]` | Each tool opens parameter dialog → MCP call → result in viewport | |
-| MUI.1.4 | Add Hole Wizard dialog | `[ ]` | Select face → hole type/size → through/blind hole created | |
-| MUI.1.5 | Add mass properties + bounding box to Properties panel | `[ ]` | Select shape → panel shows volume, area, center of mass, bbox | |
+| MUI.1.1 | Add Boolean operations UI (union, subtract, intersect) | `[x]` | Select 2 shapes → boolean op → result renders in viewport | 2026-04-17 |
+| MUI.1.2 | Add Fillet + Chamfer buttons with radius dialog | `[x]` | Click fillet → input radius → edges rounded, mesh updates | 2026-04-17 |
+| MUI.1.3 | Add Offset, Pattern Linear/Circular, Mirror buttons | `[x]` | Each tool opens parameter dialog → MCP call → result in viewport | 2026-04-17 |
+| MUI.1.4 | Add Hole Wizard dialog | `[x]` | Select face → hole type/size → through/blind hole created | 2026-04-17 |
+| MUI.1.5 | Add mass properties + bounding box to Properties panel | `[x]` | Select shape → panel shows volume, area, center of mass, bbox | 2026-04-17 |
 
 ### MUI.2 - Sketch Editor Panel
 | ID | Task | Status | Test Criteria | Commit |
@@ -571,7 +571,7 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: MUI.1.1 — Part Workbench Completion (Boolean operations UI)
+**Next Milestone**: MUI.2.1 — Sketch Editor Panel (interactive sketch creation)
 
 **Blockers**: None
 
