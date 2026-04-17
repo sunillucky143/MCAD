@@ -20,5 +20,6 @@ export { createCAMTools } from './CAMTools';
 export { createElectricalTools } from './ElectricalTools';
 export { createSSOTools } from './SSOTools';
 export { createERPTools } from './ERPTools';
+export { createPipingTools } from './PipingTools';
 export type { Middleware, ToolCallContext } from './MCPServer';
 export type { HttpTransportConfig } from './HttpTransport';

@@ -2,7 +2,7 @@
 # MCP-CAD Platform - Milestone Tracker
 
 > **Single Source of Truth** for build progress  
-> Last Updated: 2026-04-16  
+> Last Updated: 2026-04-17  
 > Current Phase: **Phase 4 - Enterprise + Scale**  
 > Total Tests: **159+** (111+ TypeScript + 48+ Python)
 
@@ -374,11 +374,11 @@
 ### M4.3 - Piping Workbench
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| M4.3.1 | Create `packages/workbench-piping` scaffold | `[ ]` | Module implements IModule, build + lint clean | |
-| M4.3.2 | Implement pipe run creation (routes + specs) | `[ ]` | Define pipe runs with diameter, schedule, material, route waypoints | |
-| M4.3.3 | Implement fittings library (elbows, tees, reducers) | `[ ]` | Auto-insert fittings at route bends, validate catalog specs | |
-| M4.3.4 | Implement isometric drawing generation | `[ ]` | Generate ISO drawings with dimensions, BOM table, weld symbols | |
-| M4.3.5 | Register piping MCP tools | `[ ]` | piping.add_run, piping.add_fitting, piping.iso_drawing, piping.bom | |
+| M4.3.1 | Create `packages/workbench-piping` scaffold | `[x]` | Module implements IModule, build + lint clean | 2026-04-17 |
+| M4.3.2 | Implement pipe run creation (routes + specs) | `[x]` | Define pipe runs with diameter, schedule, material, route waypoints | 2026-04-17 |
+| M4.3.3 | Implement fittings library (elbows, tees, reducers) | `[x]` | Auto-insert fittings at route bends, validate catalog specs | 2026-04-17 |
+| M4.3.4 | Implement isometric drawing generation | `[x]` | Generate ISO drawings with dimensions, BOM table, weld symbols | 2026-04-17 |
+| M4.3.5 | Register piping MCP tools | `[x]` | piping.create_spec, piping.add_run, piping.add_fitting, piping.iso_drawing, piping.bom | 2026-04-17 |
 
 ### M4.4 - Real-Time Collaborative Editing
 | ID | Task | Status | Test Criteria | Commit |

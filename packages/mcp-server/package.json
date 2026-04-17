@@ -25,6 +25,7 @@
     "@mcp-cad/workbench-electrical": "*",
     "@mcp-cad/auth-sso": "*",
     "@mcp-cad/erp-integration": "*",
+    "@mcp-cad/workbench-piping": "*",
     "@mcp-cad/assembly-engine": "*",
     "@mcp-cad/comprehension-engine": "*",
     "@mcp-cad/pdm-service": "*",

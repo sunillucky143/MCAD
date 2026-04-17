@@ -1,0 +1,21 @@
+{
+  "name": "@mcp-cad/workbench-piping",
+  "version": "0.1.0",
+  "description": "Piping workbench — pipe runs, fittings, isometric drawings",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@mcp-cad/shared-types": "*",
+    "@mcp-cad/event-bus": "*"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "ISC"
+}

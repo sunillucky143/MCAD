@@ -31,6 +31,7 @@ import { createCAMTools } from './CAMTools';
 import { createElectricalTools } from './ElectricalTools';
 import { createSSOTools } from './SSOTools';
 import { createERPTools } from './ERPTools';
+import { createPipingTools } from './PipingTools';
 
 const PORT = 3001;
 
@@ -171,6 +172,12 @@ async function main() {
   // Register ERP tools (Doc 08 §Phase 4, M4.2)
   const erpTools = createERPTools();
   for (const tool of erpTools) {
+    mcpServer.registerTool(tool);
+  }
+
+  // Register piping tools (Doc 02 §8, M4.3)
+  const pipingTools = createPipingTools();
+  for (const tool of pipingTools) {
     mcpServer.registerTool(tool);
   }
 
