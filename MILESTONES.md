@@ -398,10 +398,10 @@
 ### MUI.2 - Sketch Editor Panel
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
-| MUI.2.1 | Interactive sketch creation mode (plane selection) | `[ ]` | Click "New Sketch" → pick plane → enters 2D sketch mode | |
-| MUI.2.2 | Sketch entity tools (line, rectangle, circle, arc) | `[ ]` | Draw entities on canvas → entities visible in 2D overlay | |
-| MUI.2.3 | Constraint indicators + DOF display | `[ ]` | Sketch shows constraint icons, status bar shows remaining DOF | |
-| MUI.2.4 | Sketch close + extrude/revolve from sketch flow | `[ ]` | Close sketch → choose extrude/revolve → parameter dialog → 3D solid | |
+| MUI.2.1 | Interactive sketch creation mode (plane selection) | `[x]` | Click "New Sketch" → pick plane → enters 2D sketch mode | 2026-04-17 |
+| MUI.2.2 | Sketch entity tools (line, rectangle, circle, arc) | `[x]` | Draw entities on canvas → entities visible in 2D overlay | 2026-04-17 |
+| MUI.2.3 | Constraint indicators + DOF display | `[x]` | Sketch shows constraint icons, status bar shows remaining DOF | 2026-04-17 |
+| MUI.2.4 | Sketch close + extrude/revolve from sketch flow | `[x]` | Close sketch → choose extrude/revolve → parameter dialog → 3D solid | 2026-04-17 |
 
 ### MUI.3 - Assembly Workbench UI
 | ID | Task | Status | Test Criteria | Commit |
@@ -571,7 +571,7 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: MUI.2.1 — Sketch Editor Panel (interactive sketch creation)
+**Next Milestone**: MUI.3.1 — Assembly Workbench UI
 
 **Blockers**: None
 

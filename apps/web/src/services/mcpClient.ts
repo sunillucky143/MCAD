@@ -200,6 +200,40 @@ export async function loftMesh(
   return { shapeHandle: shape.shapeHandle, mesh };
 }
 
+// ── Sketch tools (MUI.2) ────────────────────────────────────────
+
+export async function sketchCreate(planeId: string): Promise<{ sketchId: string }> {
+  return callMCPTool<{ sketchId: string }>({ tool: 'sketch.create', input: { planeId } });
+}
+
+export async function sketchAddLine(sketchId: string, x1: number, y1: number, x2: number, y2: number) {
+  return callMCPTool<{ entityId: string }>({ tool: 'sketch.add_line', input: { sketchId, x1, y1, x2, y2 } });
+}
+
+export async function sketchAddRectangle(sketchId: string, x: number, y: number, width: number, height: number) {
+  return callMCPTool<{ entityIds: string[] }>({ tool: 'sketch.add_rectangle', input: { sketchId, x, y, width, height } });
+}
+
+export async function sketchAddCircle(sketchId: string, cx: number, cy: number, r: number) {
+  return callMCPTool<{ entityId: string }>({ tool: 'sketch.add_circle', input: { sketchId, cx, cy, r } });
+}
+
+export async function sketchGetDof(sketchId: string): Promise<{ dof: number }> {
+  return callMCPTool<{ dof: number }>({ tool: 'sketch.get_dof', input: { sketchId } });
+}
+
+export async function sketchClose(sketchId: string) {
+  return callMCPTool<{ sketchId: string; closed: boolean }>({ tool: 'sketch.close', input: { sketchId } });
+}
+
+export async function sketchExtrude(sketchId: string, depth: number) {
+  return shapeOpAndTessellate('feature.add_extrude', { sketchId, depth });
+}
+
+export async function sketchRevolve(sketchId: string, axis: string, angle: number) {
+  return shapeOpAndTessellate('feature.add_revolve', { sketchId, axis, angle });
+}
+
 // ── Shape modification tools (MUI.1) ────────────────────────────
 
 async function shapeOpAndTessellate(

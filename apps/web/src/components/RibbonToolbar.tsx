@@ -11,8 +11,10 @@ import {
   extrudeRectangleMesh, revolveRectangleMesh, sweepMesh, loftMesh,
   booleanOp, filletShape, chamferShape, offsetShape,
   patternLinear, patternCircular, mirrorShape, holeWizard,
-  importStepFile, getExportUrl,
+  importStepFile, getExportUrl, sketchCreate,
 } from '../services/mcpClient';
+import { useSketchStore } from '../stores/sketchStore';
+import type { SketchPlane } from '../stores/sketchStore';
 import { useRef } from 'react';
 import type { MeshData } from '../services/mcpClient';
 
@@ -78,7 +80,21 @@ export function RibbonToolbar() {
     useDocumentStore();
   const { toggleAIPanel, setStatus, selectedEntityIds } = useUIStore();
   const { addMesh, removeMesh, meshes } = useSceneStore();
+  const { active: sketchActive, startSketch } = useSketchStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleNewSketch = async () => {
+    const plane = prompt('Sketch plane (XY, XZ, YZ):', 'XY')?.toUpperCase() as SketchPlane;
+    if (!plane || !['XY', 'XZ', 'YZ'].includes(plane)) { setStatus('Cancelled'); return; }
+    setStatus(`Creating sketch on ${plane}...`);
+    try {
+      const { sketchId } = await sketchCreate(plane);
+      startSketch(sketchId, plane);
+      setStatus(`Sketch on ${plane} — add entities, then close`);
+    } catch (err) {
+      setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const getSelectedShapeHandle = (): string | null => {
     if (selectedEntityIds.length !== 1) return null;
@@ -352,6 +368,10 @@ export function RibbonToolbar() {
             <ToolBtn label="Box" color="green" onClick={handleCreateBox} />
             <ToolBtn label="Cylinder" color="green" onClick={handleCreateCylinder} />
             <ToolBtn label="Sphere" color="green" onClick={handleCreateSphere} />
+
+            <Sep />
+            <GroupLabel text="Sketch" />
+            <ToolBtn label="New Sketch" color="purple" onClick={handleNewSketch} disabled={sketchActive} title="Create a 2D sketch on a plane" />
 
             <Sep />
             <GroupLabel text="Features" />
