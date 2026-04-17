@@ -380,6 +380,114 @@
 | M4.3.4 | Implement isometric drawing generation | `[x]` | Generate ISO drawings with dimensions, BOM table, weld symbols | 2026-04-17 |
 | M4.3.5 | Register piping MCP tools | `[x]` | piping.create_spec, piping.add_run, piping.add_fitting, piping.iso_drawing, piping.bom | 2026-04-17 |
 
+---
+
+## Phase UI — Full Workbench UI Parity (PRIORITY)
+
+**Goal**: Every backend MCP tool has a corresponding UI control. Build the web app into a SolidWorks-class interface with workbench tabs, parameter dialogs, and result panels. Going forward, new backend features ship with UI simultaneously.
+
+### MUI.1 - Part Workbench Completion
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.1.1 | Add Boolean operations UI (union, subtract, intersect) | `[ ]` | Select 2 shapes → boolean op → result renders in viewport | |
+| MUI.1.2 | Add Fillet + Chamfer buttons with radius dialog | `[ ]` | Click fillet → input radius → edges rounded, mesh updates | |
+| MUI.1.3 | Add Offset, Pattern Linear/Circular, Mirror buttons | `[ ]` | Each tool opens parameter dialog → MCP call → result in viewport | |
+| MUI.1.4 | Add Hole Wizard dialog | `[ ]` | Select face → hole type/size → through/blind hole created | |
+| MUI.1.5 | Add mass properties + bounding box to Properties panel | `[ ]` | Select shape → panel shows volume, area, center of mass, bbox | |
+
+### MUI.2 - Sketch Editor Panel
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.2.1 | Interactive sketch creation mode (plane selection) | `[ ]` | Click "New Sketch" → pick plane → enters 2D sketch mode | |
+| MUI.2.2 | Sketch entity tools (line, rectangle, circle, arc) | `[ ]` | Draw entities on canvas → entities visible in 2D overlay | |
+| MUI.2.3 | Constraint indicators + DOF display | `[ ]` | Sketch shows constraint icons, status bar shows remaining DOF | |
+| MUI.2.4 | Sketch close + extrude/revolve from sketch flow | `[ ]` | Close sketch → choose extrude/revolve → parameter dialog → 3D solid | |
+
+### MUI.3 - Assembly Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.3.1 | Assembly tree panel with add/remove component | `[ ]` | Add parts to assembly, tree shows hierarchy, remove works | |
+| MUI.3.2 | Mate constraint dialog (coincident, parallel, distance) | `[ ]` | Select faces/edges → pick mate type → components positioned | |
+| MUI.3.3 | Interference check button + results display | `[ ]` | Click check → highlights overlapping regions, lists pairs | |
+| MUI.3.4 | Assembly BOM panel | `[ ]` | View flat/indented BOM from assembly, quantities correct | |
+
+### MUI.4 - Drawing Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.4.1 | Sheet creation with size/orientation selector | `[ ]` | New drawing → pick A4/A3/A2/A1/Letter → sheet with title block | |
+| MUI.4.2 | View projection placement (front, top, right, iso) | `[ ]` | Place standard views on sheet, views render projected geometry | |
+| MUI.4.3 | Dimension annotation tools (linear, angular, radius, diameter) | `[ ]` | Click dimension type → pick geometry → dimension placed on sheet | |
+| MUI.4.4 | Drawing sheet list + navigation panel | `[ ]` | Multi-sheet drawings, tab navigation between sheets | |
+
+### MUI.5 - Sheet Metal Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.5.1 | Sheet Metal ribbon tab with all 6 tools | `[ ]` | Base Flange, Bend, Edge Flange, Hem, Unfold, Cut buttons visible | |
+| MUI.5.2 | Parameter dialogs for each operation | `[ ]` | Each tool opens dialog → inputs validated → MCP call → result | |
+| MUI.5.3 | Flat pattern toggle (unfold/fold view) | `[ ]` | Toggle shows unfolded sheet with bend lines | |
+
+### MUI.6 - Weldments Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.6.1 | Weldments ribbon tab with structural tools | `[ ]` | Add Profile, Trim, Weld Bead, Cut List buttons | |
+| MUI.6.2 | Profile library browser + path selection | `[ ]` | Browse I/C/tube/angle profiles → select path → sweep preview | |
+| MUI.6.3 | Cut list panel | `[ ]` | Generate cut list table with profile, length, quantity, weight | |
+
+### MUI.7 - Surfacing Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.7.1 | Surfacing ribbon tab with all 5 tools | `[ ]` | Boundary, Freeform, Thicken, Trim, Flatten buttons | |
+| MUI.7.2 | NURBS control point editor overlay | `[ ]` | Freeform surface → edit control points visually → surface updates | |
+| MUI.7.3 | Surface thicken dialog (direction, thickness) | `[ ]` | Select surface → set thickness/direction → solid created | |
+
+### MUI.8 - CAM Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.8.1 | CAM ribbon tab with setup + operations | `[ ]` | Setup, Add Tool, Add Operation, Simulate, Export G-code buttons | |
+| MUI.8.2 | Tool table manager panel | `[ ]` | Add/edit/remove cutting tools, display tool properties | |
+| MUI.8.3 | Toolpath visualization overlay on 3D viewport | `[ ]` | Show generated toolpath lines over part geometry | |
+| MUI.8.4 | G-code preview + export dialog | `[ ]` | Preview generated G-code text, download as .nc file | |
+
+### MUI.9 - Electrical Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.9.1 | Electrical ribbon tab with schematic tools | `[ ]` | Add Component, Create Net, Add Connector, Route Wire, DRC buttons | |
+| MUI.9.2 | Schematic canvas (2D component + net placement) | `[ ]` | Place components, draw nets between pins, visual schematic | |
+| MUI.9.3 | 3D harness visualization in viewport | `[ ]` | Wire bundles rendered as 3D tubes along routed paths | |
+| MUI.9.4 | DRC results panel + electrical BOM | `[ ]` | Run DRC → show errors/warnings list, generate electrical BOM | |
+
+### MUI.10 - Piping Workbench UI
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.10.1 | Piping ribbon tab with spec/run/fitting tools | `[ ]` | Create Spec, Add Run, Add Fitting, ISO Drawing, BOM buttons | |
+| MUI.10.2 | Pipe spec selector dialog (NPS, schedule, material) | `[ ]` | Pick from standard specs → creates pipe specification | |
+| MUI.10.3 | 3D pipe route visualization in viewport | `[ ]` | Pipe runs rendered as cylinders with fittings at bends | |
+| MUI.10.4 | Isometric drawing viewer panel | `[ ]` | Generate ISO → display text/graphic ISO with weld symbols | |
+
+### MUI.11 - Simulation Hub UI (FEA + CFD + Motion + Mesh)
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.11.1 | Simulation ribbon tab with analysis type selector | `[ ]` | FEA, CFD, Motion tabs within Simulation workbench | |
+| MUI.11.2 | Mesh generation controls + quality display | `[ ]` | Generate mesh → show element count, quality metrics, refinement | |
+| MUI.11.3 | FEA setup panel (materials, BCs, solve, results) | `[ ]` | Assign material → set BCs → solve → color-mapped stress/disp results | |
+| MUI.11.4 | CFD setup panel (domain, boundaries, solve, results) | `[ ]` | Set flow domain → boundaries → solve → velocity/pressure fields | |
+| MUI.11.5 | Motion simulation panel (joints, forces, animate) | `[ ]` | Add bodies/joints → simulate → animate motion playback | |
+
+### MUI.12 - PDM / BOM / ECO Panels
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.12.1 | PDM sidebar panel (commit, history, diff, checkout) | `[ ]` | Commit revision → view history → diff between revisions → checkout | |
+| MUI.12.2 | BOM manager panel (create, add items, compare, export) | `[ ]` | Create BOM → add items → compare revisions → export CSV/JSON | |
+| MUI.12.3 | ECO workflow panel (create, submit, approve, impact) | `[ ]` | Create ECO → route for approval → track status → impact analysis | |
+
+### MUI.13 - Admin Panels (SSO + ERP)
+| ID | Task | Status | Test Criteria | Commit |
+|----|------|--------|---------------|--------|
+| MUI.13.1 | SSO configuration page (SAML + OIDC setup) | `[ ]` | Configure providers → test login → manage sessions | |
+| MUI.13.2 | ERP integration page (connectors, sync, webhooks) | `[ ]` | Configure ERP → export BOM → sync part numbers → webhook status | |
+
+---
+
 ### M4.4 - Real-Time Collaborative Editing
 | ID | Task | Status | Test Criteria | Commit |
 |----|------|--------|---------------|--------|
@@ -463,11 +571,11 @@ Test: npm run test -- geometry-kernel
 
 ## Current Focus
 
-**Next Milestone**: M2.1.1 — Create Sheet Metal workbench scaffold
+**Next Milestone**: MUI.1.1 — Part Workbench Completion (Boolean operations UI)
 
 **Blockers**: None
 
-**Notes**: Phase 0 COMPLETE. Phase 1 COMPLETE (M1.8 Windows app deferred to end of project). Starting Phase 2 — Domain Workbenches. Sheet Metal first, then Weldments, Surfacing, BOM Service, ECO Workflow. macOS app also deferred.
+**Notes**: Phases 0–3 COMPLETE. Phase 4 through M4.3 COMPLETE. **Phase UI is now top priority** — building full SolidWorks-class UI to match all 135 backend MCP tools. After UI parity, new features will ship UI + backend in parallel. Remaining Phase 4 backend tasks (M4.4–M4.6) will resume after UI parity is achieved.
 
 ---
 
